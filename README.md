@@ -1,8 +1,8 @@
-﻿# Suraj Ganesh — Video Editor & Motion Designer
+﻿# Suraj Ganesh — Video Editor & Designer
 
-Personal portfolio for Suraj Ganesh, a video editor and designer based in Jhapa, Nepal. Built with Next.js App Router, React 19, TypeScript, GSAP, and Lucide.
+Personal portfolio for Suraj Ganesh, a video editor and designer based in Jhapa, Nepal. Built with Next.js App Router, React 19, TypeScript, GSAP, Three.js, and Lucide.
 
-The site is a cinematic, editorial portfolio: a type-led hero, a filterable body of work (video, graphics, web), a profile with capabilities and tools, an experience and education timeline, and direct contact links.
+The design is an editorial notebook: an off-white paper backdrop, red accents, handwritten annotations, a 3D character opening screen, stacked project folders, and a profile with capabilities and contact details.
 
 ## Run locally
 
@@ -23,25 +23,25 @@ Open http://localhost:3000.
 ```
 src/
   app/
-    layout.tsx     # Fonts, metadata, global CSS
-    page.tsx       # Route "/" rendering the portfolio
-    globals.css    # Design tokens, layout, responsive styles
+    layout.tsx      # Metadata and global CSS
+    page.tsx        # Route "/" rendering the portfolio
+    globals.css     # Design tokens, layout, responsive styles
   components/
-    Portfolio.tsx  # Page composition, scroll reveals, modal state
-    Navigation.tsx # Sticky header, scroll spy, mobile menu
-    Hero.tsx       # Hero + showreel entry point
-    Work.tsx       # Filterable project grid
-    About.tsx      # Portrait, summary, capabilities, tools
-    Experience.tsx # Experience and education timeline
-    Contact.tsx    # Email, phone, socials, CV download
-    ProjectModal.tsx
+    Portfolio.tsx   # Page composition, reveal animations, modal state
+    Navigation.tsx  # Sticky header, scroll spy, mobile menu
+    HeroScene.tsx   # Three.js character stage
+    ProjectStack.tsx# Tabbed video / graphics / websites folders
+    ProjectModal.tsx# Accessible project preview dialog
+    AboutAccordion.tsx
+    CustomCursor.tsx
   data/
-    content.ts     # Profile, projects, skills, experience, education
+    content.ts      # Profile, projects, skills, category copy
 public/
   media/
-    posters/       # Project poster images (local)
-    web/           # Web project screenshots
-    profile.jpg    # Portrait
+    posters/        # Project poster images
+    web/            # Web project screenshots
+  favicon.svg
+  icon.png
   SurajGaneshResume.pdf
 ```
 
@@ -49,13 +49,14 @@ public/
 
 All copy and project data live in `src/data/content.ts`:
 
-- `profile` — name, role, location, contact details, socials, CV path
-- `projects` — category (`video`, `graphics`, `web`), cover, description, playback URL or live link
-- `skills`, `tools` — shown in the profile section
-- `experience`, `education` — timeline content
-- `categoryCopy` — index, label, and note for each work filter
+- `profile` — name, contact details, socials, intro
+- `projects` — category (`video`, `graphics`, `websites`), cover, description, playback URL or live link
+- `skills` — shown in the profile and details sections
+- `categoryCopy` — folder titles, kickers, and notes
 
-Project videos are played from Cloudinary URLs so the repository stays small; posters and screenshots are local. To add a project, drop its cover into `public/media/` and add an entry to `projects`.
+Project videos play from Cloudinary URLs so the repository stays small; posters and screenshots are local. To add a project, drop its cover into `public/media/` and add an entry to `projects`.
+
+The hero character is rendered procedurally with Three.js, so no external model file is required.
 
 ## Deploy
 
@@ -66,4 +67,4 @@ pnpm build
 pnpm start
 ```
 
-Set the production domain in `src/app/layout.tsx` (`metadataBase`, Open Graph URL) when it changes.
+Update the production domain in `src/app/layout.tsx` if it changes.

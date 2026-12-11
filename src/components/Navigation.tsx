@@ -1,108 +1,70 @@
-﻿'use client';
-
+import { ArrowRight, Menu } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Menu, X } from 'lucide-react';
-import { profile } from '../data/content';
+import type { GazeAim } from './RiggedCharacterScene';
 
 const links = [
-  { label: 'Work', href: '#work' },
-  { label: 'About', href: '#about' },
-  { label: 'Experience', href: '#experience' },
-  { label: 'Contact', href: '#contact' },
+  { href: '#about', label: 'ABOUT' },
+  { href: '#work', label: 'WORK' },
+  { href: '#contact', label: 'CONTACT', arrow: true },
 ];
 
-export default function Navigation() {
-  const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const [current, setCurrent] = useState('');
+type NavigationProps = {
+  onGazeChange?: (gaze: GazeAim | null) => void;
+};
+
+export function Navigation({ onGazeChange }: NavigationProps) {
+  const [active, setActive] = useState('about');
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-
     const observer = new IntersectionObserver(
       (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setCurrent(`#${entry.target.id}`);
-          }
-        });
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible) setActive(visible.target.id);
       },
-      { rootMargin: '-45% 0px -50% 0px' },
+      { rootMargin: '-28% 0px -54% 0px', threshold: [0, 0.2, 0.45, 0.7] },
     );
-
-    ['work', 'about', 'experience', 'contact'].forEach((id) => {
-      const element = document.getElementById(id);
-      if (element) observer.observe(element);
+    ['about', 'work', 'contact'].forEach((id) => {
+      const node = document.getElementById(id);
+      if (node) observer.observe(node);
     });
-
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      observer.disconnect();
-    };
+    return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    document.body.style.overflow = open ? 'hidden' : '';
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [open]);
-
-  const close = () => setOpen(false);
-
   return (
-    <header className={`site-header${scrolled ? ' is-scrolled' : ''}`}>
-      <div className="container header-inner">
-        <a href="#top" className="wordmark" onClick={close}>
-          <span className="wordmark-name">{profile.name}</span>
-          <span className="wordmark-role">Editor / Designer</span>
-        </a>
-
-        <nav className="desktop-nav" aria-label="Primary">
-          {links.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className={current === link.href ? 'is-current' : undefined}
-            >
-              {link.label}
-            </a>
-          ))}
-        </nav>
-
-        <span className="header-status">Open for work</span>
-
-        <button
-          type="button"
-          className="menu-toggle"
-          aria-expanded={open}
-          aria-controls="mobile-nav"
-          aria-label={open ? 'Close menu' : 'Open menu'}
-          onClick={() => setOpen((value) => !value)}
-        >
-          {open ? <X size={20} /> : <Menu size={20} />}
-        </button>
-      </div>
-
-      {open && (
-        <div id="mobile-nav" className="mobile-nav">
-          <nav aria-label="Mobile">
-            {links.map((link, index) => (
-              <a key={link.href} href={link.href} onClick={close}>
-                <span>{String(index + 1).padStart(2, '0')}</span>
-                {link.label}
-              </a>
-            ))}
-          </nav>
-          <div className="mobile-meta">
-            <a href={`mailto:${profile.email}`}>{profile.email}</a>
-            <span>{profile.location}</span>
-            <span>{profile.availability}</span>
-          </div>
-        </div>
-      )}
+    <header className="site-header">
+      <a className="wordmark" href="#top" aria-label="Suraj Ganesh, back to top">
+        <img className="wordmark-logo" src="/logo.png" alt="" width={512} height={512} />
+      </a>
+      <button
+        className="mobile-menu-toggle"
+        type="button"
+        aria-label={menuOpen ? 'Close navigation' : 'Open navigation'}
+        aria-expanded={menuOpen}
+        onClick={() => setMenuOpen((open) => !open)}
+      >
+        <Menu size={19} strokeWidth={1.7} />
+      </button>
+      <nav className={`nav-links ${menuOpen ? 'is-open' : ''}`} aria-label="Main navigation">
+        {links.map((link, index) => (
+          <a
+            className={`nav-link ${active === link.href.slice(1) ? 'is-active' : ''}`}
+            href={link.href}
+            key={link.href}
+            style={{ ['--nav-index' as string]: index }}
+            onClick={() => setMenuOpen(false)}
+            onPointerEnter={() => {
+              if (link.href === '#contact') onGazeChange?.({ yaw: 0, pitch: -8 });
+            }}
+            onPointerLeave={() => onGazeChange?.(null)}
+          >
+            {link.label}
+            {link.arrow && <ArrowRight className="nav-arrow" size={27} strokeWidth={1.4} aria-hidden="true" />}
+          </a>
+        ))}
+      </nav>
     </header>
   );
 }

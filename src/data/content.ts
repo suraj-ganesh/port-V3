@@ -1,4 +1,4 @@
-﻿export type ProjectCategory = 'video' | 'graphics' | 'web';
+﻿export type ProjectCategory = 'video' | 'graphics' | 'websites';
 
 export type Project = {
   id: string;
@@ -20,26 +20,19 @@ export const profile = {
   lastName: 'Ganesh',
   role: 'Video Editor & Motion Designer',
   location: 'Jhapa, Nepal',
-  availability: 'Available for freelance & collaborations',
   company: { name: 'Kharaayo Inc.', url: 'https://surajganesh.com.np' },
   email: 'surajganesh404@gmail.com',
   phone: '+977 9745867068',
   phoneHref: 'tel:+9779745867068',
   website: 'https://surajganesh.com.np',
-  websiteLabel: 'surajganesh.com.np',
+  instagram: 'https://www.instagram.com/_suraj.ganesh_/',
+  behance: 'https://www.behance.net/surajganesh1',
+  linkedin: 'https://www.linkedin.com/in/suraj-ganesh-8313532aa/',
+  github: 'https://github.com/suraj-ganesh',
   resume: '/SurajGaneshResume.pdf',
   portrait: '/media/profile.jpg',
-  bio: 'Video editor producing digital content for media — skilled in DaVinci Resolve, Premiere Pro, and After Effects, with a strong command of color grading, motion graphics, and audio mixing.',
-  summary:
-    'Video Editor with hands-on experience producing digital content for a media organization. Skilled in DaVinci Resolve, Adobe Premiere Pro, and After Effects, with a strong command of color grading, motion graphics, and audio mixing. Works well with creative teams to deliver brand-aligned, broadcast-quality videos on deadline. Currently pursuing a BCA at Mechi Multiple Campus, Jhapa.',
-  tagline: 'Every cut tells a story.',
-  socials: [
-    { label: 'LinkedIn', href: 'https://www.linkedin.com/in/suraj-ganesh-8313532aa/' },
-    { label: 'Behance', href: 'https://www.behance.net/surajganesh1' },
-    { label: 'Instagram', href: 'https://www.instagram.com/_suraj.ganesh_/' },
-    { label: 'GitHub', href: 'https://github.com/suraj-ganesh' },
-    { label: 'X', href: 'https://x.com/Parzavel568' },
-  ],
+  intro:
+    "I'm Suraj, a video editor and designer who enjoys turning ideas into meaningful visual experiences. From motion and storytelling to color grading and digital design, I love making things that look good, feel right, and work beautifully.",
 };
 
 const cloud = (file: string) =>
@@ -57,7 +50,7 @@ export const projects: Project[] = [
     cover: '/media/posters/social-media-campaign.webp',
     alt: 'Draw With Me part 1 poster',
     videoSrc: cloud('Draw_With_Me_part1.mp4'),
-    label: 'Play edit',
+    label: 'PLAY THE EDIT',
   },
   {
     id: 'draw-with-me-part-2',
@@ -70,7 +63,7 @@ export const projects: Project[] = [
     cover: '/media/posters/product-promo-video.webp',
     alt: 'Draw With Me part 2 poster',
     videoSrc: cloud('Draw_With_Me_part2.mp4'),
-    label: 'Play edit',
+    label: 'PLAY THE EDIT',
   },
   {
     id: 'tech-team-intro',
@@ -83,7 +76,7 @@ export const projects: Project[] = [
     cover: '/media/posters/color-grading-showcase.webp',
     alt: 'Tech Team Intro poster',
     videoSrc: cloud('Tech_Team_Intro.mp4'),
-    label: 'Play edit',
+    label: 'PLAY THE EDIT',
   },
   {
     id: 'aastha-paperflies-promo',
@@ -96,7 +89,7 @@ export const projects: Project[] = [
     cover: '/media/posters/motion-graphics-package.webp',
     alt: 'Aastha Paperflies promo poster',
     videoSrc: cloud('Aastha_Paperflies_Promo.mp4'),
-    label: 'Play edit',
+    label: 'PLAY THE EDIT',
   },
   {
     id: 'product-design-explanation',
@@ -109,7 +102,7 @@ export const projects: Project[] = [
     cover: '/media/posters/audio-mix-sound-design.webp',
     alt: 'Product design explanation poster',
     videoSrc: cloud('Product_Design_Explaination.mp4'),
-    label: 'Play edit',
+    label: 'PLAY THE EDIT',
   },
   {
     id: 'salina-bhattrai-testimonial',
@@ -122,7 +115,7 @@ export const projects: Project[] = [
     cover: '/media/posters/brand-story-edit.webp',
     alt: 'Salina Bhattarai testimonial poster',
     videoSrc: cloud('Salina_Bhattrai_Testimonial.mp4'),
-    label: 'Play edit',
+    label: 'PLAY THE EDIT',
   },
   {
     id: 'digital-marketing-workshop',
@@ -135,7 +128,7 @@ export const projects: Project[] = [
     cover: '/media/posters/short-film-cut.webp',
     alt: 'Digital Marketing Workshop poster',
     videoSrc: cloud('Digital_Marketing_Workshop.mp4'),
-    label: 'Play edit',
+    label: 'PLAY THE EDIT',
   },
   {
     id: 'ayush-shah-workshop',
@@ -148,7 +141,7 @@ export const projects: Project[] = [
     cover: '/media/posters/bts-edit.webp',
     alt: 'Ayush Shah workshop poster',
     videoSrc: cloud('Ayush_Shah_Workshop.mp4'),
-    label: 'Play edit',
+    label: 'PLAY THE EDIT',
   },
   {
     id: 'classmate-scribble-with-me',
@@ -161,7 +154,7 @@ export const projects: Project[] = [
     cover: '/media/posters/marketing-promo-edit.webp',
     alt: 'Classmate Scribble With Me poster',
     videoSrc: cloud('Classmate_Scribble_with_Me.mp4'),
-    label: 'Play edit',
+    label: 'PLAY THE EDIT',
   },
   {
     id: 'gyan-singh-testimonial',
@@ -174,7 +167,7 @@ export const projects: Project[] = [
     cover: '/media/posters/travel-vlog-edit.webp',
     alt: 'Gyan Singh Rajbanshi testimonial poster',
     videoSrc: cloud('Gyan_Singh_Rajbanshi_Testimonial.mp4'),
-    label: 'Play edit',
+    label: 'PLAY THE EDIT',
   },
   {
     id: 'buddha-jayanti',
@@ -185,7 +178,7 @@ export const projects: Project[] = [
     description: 'Animated greeting card design for a Buddha Jayanti campaign.',
     cover: '/media/posters/BuddhaJayantiPaperflies.webp',
     alt: 'Buddha Jayanti poster design',
-    label: 'Poster design',
+    label: 'POSTER DESIGN',
   },
   {
     id: 'dashain-greeting',
@@ -196,7 +189,7 @@ export const projects: Project[] = [
     description: 'Festival greeting animation and visual system for Dashain.',
     cover: '/media/posters/Dashain1.webp',
     alt: 'Dashain greeting poster design',
-    label: 'Poster design',
+    label: 'POSTER DESIGN',
   },
   {
     id: 'tihar-greeting',
@@ -207,7 +200,7 @@ export const projects: Project[] = [
     description: 'Tihar festival celebration visual with bold color and festive type.',
     cover: '/media/posters/TiharChattGreetingCard.webp',
     alt: 'Tihar greeting card design',
-    label: 'Poster design',
+    label: 'POSTER DESIGN',
   },
   {
     id: 'leap-board',
@@ -218,7 +211,7 @@ export const projects: Project[] = [
     description: 'Educational gaming concept design with playful, clear visual hierarchy.',
     cover: '/media/posters/LeapBoard1.webp',
     alt: 'Leap Board concept design',
-    label: 'Concept design',
+    label: 'CONCEPT DESIGN',
   },
   {
     id: 'classmate-notebook',
@@ -229,7 +222,7 @@ export const projects: Project[] = [
     description: 'Notebook showcase visual built for product-led social content.',
     cover: '/media/posters/classmate-notebook-showcase.webp',
     alt: 'Classmate notebook showcase design',
-    label: 'Product visual',
+    label: 'PRODUCT VISUAL',
   },
   {
     id: 'paperflies-notebook',
@@ -240,7 +233,7 @@ export const projects: Project[] = [
     description: 'Product showcase visual for the Paperflies notebook line.',
     cover: '/media/posters/paperflies-notebook-showcase-5.webp',
     alt: 'Paperflies notebook showcase design',
-    label: 'Product visual',
+    label: 'PRODUCT VISUAL',
   },
   {
     id: 'card-design',
@@ -252,7 +245,7 @@ export const projects: Project[] = [
       'Animated business card design built around kinetic typography and a tight brand palette.',
     cover: '/media/posters/CardDesign.webp',
     alt: 'Card design poster',
-    label: 'Design',
+    label: 'DESIGN',
   },
   {
     id: 'ashmi-herbals',
@@ -264,46 +257,46 @@ export const projects: Project[] = [
       'Product advertisement visual for Ashmi Herbals, built for social and digital placement.',
     cover: '/media/posters/ashmi-herbals.webp',
     alt: 'Ashmi Herbals product advertisement design',
-    label: 'Design',
+    label: 'DESIGN',
   },
   {
     id: 'fintrack',
-    category: 'web',
+    category: 'websites',
     title: 'FinTrack',
     discipline: 'Full-stack web app',
     year: '2024',
     description:
       'A finance tracking web application for monitoring income, expenses, and spending patterns with a clear dashboard UI.',
-    cover: '/media/web/fintrack.png',
+    cover: '/media/web/fintrack.webp',
     alt: 'FinTrack web application screenshot',
     href: 'https://kharcha.neocities.org',
-    label: 'Visit site',
+    label: 'VISIT SITE',
   },
   {
     id: 'oasis-watch',
-    category: 'web',
+    category: 'websites',
     title: 'Oasis Watch',
     discipline: 'E-commerce front end',
     year: '2024',
     description:
       'A watch storefront interface focused on product presentation, browsing, and a clean purchase flow.',
-    cover: '/media/web/oasis-watch.png',
+    cover: '/media/web/oasis-watch.webp',
     alt: 'Oasis Watch website screenshot',
     href: 'https://suraj-ganesh.github.io/Oasis_Watch/',
-    label: 'Visit site',
+    label: 'VISIT SITE',
   },
   {
     id: 'luminary',
-    category: 'web',
+    category: 'websites',
     title: 'Luminary',
     discipline: 'Product landing page',
     year: '2024',
     description:
       'A product landing page for a lamp brand, balancing atmosphere, product detail, and conversion-focused layout.',
-    cover: '/media/web/luminary.png',
+    cover: '/media/web/luminary.webp',
     alt: 'Luminary landing page screenshot',
     href: 'https://suraj-ganesh.github.io/Luminary/',
-    label: 'Visit site',
+    label: 'VISIT SITE',
   },
 ];
 
@@ -313,67 +306,24 @@ export const skills = [
   'Visual Storytelling',
   'Color Correction & Grading',
   'Audio Editing',
+  'Poster Design',
+  'Web Design',
 ];
 
-export const tools = [
-  'DaVinci Resolve',
-  'Adobe Premiere Pro',
-  'After Effects',
-  'CapCut',
-  'Figma',
-  'Canva',
-  'Affinity',
-];
-
-export const experience = [
-  {
-    role: 'Video Editor',
-    org: 'Kharaayo Inc.',
-    period: '2025 — Present',
-    points: [
-      'Produce and edit video content for digital channels using DaVinci Resolve and Adobe Premiere Pro.',
-      'Apply color grading, motion graphics, and audio mixing to deliver broadcast-quality outputs.',
-      'Collaborate with creative teams to align visual storytelling with brand guidelines and deadlines.',
-    ],
-  },
-  {
-    role: 'Video Editor',
-    org: 'Freelance / Learning',
-    period: '2024 — 2025',
-    points: [
-      'Delivered freelance video projects from concept to final cut across varied client briefs.',
-      'Built depth in color grading, motion graphics, and audio mixing through self-directed practice.',
-    ],
-  },
-];
-
-export const education = [
-  {
-    degree: 'Bachelor of Computer Application',
-    school: 'Mechi Multiple Campus',
-    period: '2023 — Present',
-  },
-  {
-    degree: 'Higher Secondary Education (Science)',
-    school: "St. Xavier's School, Deonia",
-    period: '2021 — 2023',
-  },
-];
-
-export const categoryCopy: Record<ProjectCategory, { index: string; title: string; note: string }> = {
+export const categoryCopy: Record<ProjectCategory, { title: string; kicker: string; note: string }> = {
   video: {
-    index: '01',
-    title: 'Motion picture edits',
-    note: 'Promos, testimonials, workshops, and story cuts.',
+    title: 'Video projects',
+    kicker: '01 / VIDEO',
+    note: 'Cuts, rhythm & moving image',
   },
   graphics: {
-    index: '02',
-    title: 'Graphic & motion visuals',
-    note: 'Posters, campaign visuals, and product concepts.',
+    title: 'Graphics projects',
+    kicker: '02 / GRAPHICS',
+    note: 'Identity, image & print',
   },
-  web: {
-    index: '03',
-    title: 'Web builds',
-    note: 'Interfaces and product sites built for clarity.',
+  websites: {
+    title: 'Web projects',
+    kicker: '03 / WEBSITES',
+    note: 'Interfaces made to explore',
   },
 };
