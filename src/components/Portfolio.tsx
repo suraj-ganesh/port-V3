@@ -1,17 +1,19 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
-import { ArrowRight, ArrowUpRight, Instagram, Linkedin, Youtube } from 'lucide-react';
+import { ArrowRight, Hand, Instagram, Linkedin, Youtube } from 'lucide-react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { AboutAccordion } from './AboutAccordion';
 import { ContactGravity } from './ContactGravity';
-import { HeroParticles } from './HeroParticles';
+import { FooterReveal } from './FooterReveal';
+import { HeroReveal } from './HeroReveal';
 import { Navigation } from './Navigation';
 import { ProjectModal } from './ProjectModal';
 import { ProjectStack } from './ProjectStack';
 import { HeroScene, type GazeAim } from './HeroScene';
 import { LogoIntro } from './LogoIntro';
+import { ScrambleText } from './core/TextScramble';
 import { profile, skills, type Project, type ProjectCategory } from '../data/content';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -22,8 +24,34 @@ export function Portfolio() {
   const [introDone, setIntroDone] = useState(false);
   const [heroGaze, setHeroGaze] = useState<GazeAim | null>(null);
   const [hoveredCategory, setHoveredCategory] = useState<ProjectCategory | null>(null);
+  const [inHero, setInHero] = useState(true);
+  const [isWavingBubble, setIsWavingBubble] = useState(false);
   const handleHeroReady = useCallback(() => setHeroReady(true), []);
   const handleIntroComplete = useCallback(() => setIntroDone(true), []);
+
+  useEffect(() => {
+    const updateHeroVisible = () => {
+      setInHero(window.scrollY < Math.max(120, window.innerHeight * 0.28));
+    };
+    updateHeroVisible();
+    window.addEventListener('scroll', updateHeroVisible, { passive: true });
+    window.addEventListener('resize', updateHeroVisible);
+
+    let waveTimeout = 0;
+    const onWave = () => {
+      setIsWavingBubble(true);
+      window.clearTimeout(waveTimeout);
+      waveTimeout = window.setTimeout(() => setIsWavingBubble(false), 2600);
+    };
+    window.addEventListener('character:wave', onWave);
+
+    return () => {
+      window.removeEventListener('scroll', updateHeroVisible);
+      window.removeEventListener('resize', updateHeroVisible);
+      window.removeEventListener('character:wave', onWave);
+      window.clearTimeout(waveTimeout);
+    };
+  }, []);
 
   useEffect(() => {
     const context = gsap.context(() => {
@@ -146,7 +174,7 @@ export function Portfolio() {
       <Navigation onGazeChange={setHeroGaze} />
       <main id="main">
         <section className="hero-section" id="top" aria-labelledby="hero-title">
-          <HeroParticles activeCategory={hoveredCategory} />
+          <HeroReveal activeCategory={hoveredCategory} />
           <div
             className="service-callout service-video"
             onPointerEnter={() => {
@@ -158,8 +186,8 @@ export function Portfolio() {
               setHoveredCategory(null);
             }}
           >
-            <h1 id="hero-title" className="service-title"><a href="#work" onClick={() => openCategory('video')}><span>V</span>IDEO</a></h1>
-            <p className="service-subtitle">CINEMATIC AND MOTION GRAPHICS</p>
+            <h1 id="hero-title" className="service-title"><a href="#work" onClick={() => openCategory('video')}><span>V</span><ScrambleText text="IDEO" delay={350} /></a></h1>
+            <p className="service-subtitle"><ScrambleText text="CINEMATIC AND MOTION GRAPHICS" delay={650} /></p>
             <a className="service-play" href="#work" onClick={() => openCategory('video')} aria-label="Explore video projects"><ArrowRight size={17} strokeWidth={1.7} /></a>
           </div>
           <div
@@ -173,9 +201,9 @@ export function Portfolio() {
               setHoveredCategory(null);
             }}
           >
-            <a className="service-title" href="#work" onClick={() => openCategory('graphics')}><span>G</span>RAPHICS</a>
+            <a className="service-title" href="#work" onClick={() => openCategory('graphics')}><span>G</span><ScrambleText text="RAPHICS" delay={500} /></a>
             <div className="service-subrow">
-              <span>BRANDING &amp; VISUALS</span>
+              <span><ScrambleText text="BRANDING & VISUALS" delay={800} /></span>
               <a className="service-arrow" href="#work" onClick={() => openCategory('graphics')} aria-label="Explore graphic design projects"><ArrowRight size={15} strokeWidth={1.6} /></a>
             </div>
           </div>
@@ -190,13 +218,22 @@ export function Portfolio() {
               setHoveredCategory(null);
             }}
           >
-            <a className="service-title" href="#work" onClick={() => openCategory('websites')}><span>W</span>EBSITE</a>
+            <a className="service-title" href="#work" onClick={() => openCategory('websites')}><span>W</span><ScrambleText text="EBSITE" delay={650} /></a>
             <div className="service-subrow">
-              <span>UI/UX &amp; WEB DEVELOPMENT</span>
+              <span><ScrambleText text="UI/UX & WEB DEVELOPMENT" delay={950} /></span>
               <a className="service-arrow" href="#work" onClick={() => openCategory('websites')} aria-label="Explore website projects"><ArrowRight size={15} strokeWidth={1.6} /></a>
             </div>
           </div>
           <HeroScene onReady={handleHeroReady} gazePreset={heroGaze} />
+          <button
+            type="button"
+            className={`hero-chat-bubble ${inHero ? 'is-visible' : 'is-hidden'} ${isWavingBubble ? 'is-waving' : ''}`}
+            aria-live="polite"
+            onClick={() => window.dispatchEvent(new CustomEvent('character:trigger-wave'))}
+          >
+            <Hand size={14} strokeWidth={1.8} className="hero-chat-icon" aria-hidden="true" />
+            <span>{isWavingBubble ? "Hey, I'm Suraj! Hello there" : "Hey, I'm Suraj"}</span>
+          </button>
           <div className="hero-bottom-left">CREATE <i>•</i> DESIGN <i>•</i> DEVELOP</div>
           <div className="hero-socials" aria-label="Social links">
             <a href={profile.instagram} target="_blank" rel="noreferrer" aria-label="Instagram"><Instagram size={17} /></a>
@@ -239,12 +276,10 @@ export function Portfolio() {
 
         <AboutAccordion />
 
-        <ContactGravity onGazeChange={setHeroGaze} />
+        <FooterReveal>
+          <ContactGravity onGazeChange={setHeroGaze} />
+        </FooterReveal>
       </main>
-      <footer className="site-footer" data-reveal>
-        <a className="footer-wordmark" href="#top">SURAJ<span>.</span></a>
-        <a href="#top" className="back-top">BACK TO THE TOP <ArrowUpRight size={13} /></a>
-      </footer>
       <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} />
     </div>
   );

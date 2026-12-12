@@ -104,6 +104,12 @@ export function HeroScene({ onReady, gazePreset = null }: HeroSceneProps) {
   }, [onReady]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      window.dispatchEvent(new CustomEvent('character:trigger-wave'));
+      return;
+    }
+
     const current = gazeRef.current;
     let next: GazeAim | null = null;
     if (event.key === 'ArrowLeft') next = { ...current, yaw: clamp(current.yaw - 5, -15, 15) };
@@ -125,7 +131,7 @@ export function HeroScene({ onReady, gazePreset = null }: HeroSceneProps) {
       role="group"
       tabIndex={0}
       aria-label="Interactive portrait of Suraj Ganesh"
-      aria-description="Move the pointer to guide the character's head and eyes. The character follows the page while scrolling. Use arrow keys to adjust its gaze and Home to reset."
+      aria-description="Move the pointer to guide the character's head and eyes. Press Enter or Space to make the character wave hello. Use arrow keys to adjust its gaze and Home to reset."
       onFocus={() => setActivated(true)}
       onKeyDown={handleKeyDown}
     >

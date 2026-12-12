@@ -30,12 +30,12 @@ const sections = [
 ];
 
 export function AboutAccordion() {
-  const [openSection, setOpenSection] = useState<string | null>(null);
+  const [openSection, setOpenSection] = useState<string | null>('journey');
 
   return (
     <section className="details-section section-paper" id="details" aria-label="More about Suraj and his creative practice">
       <div className="details-list" data-stagger>
-        {sections.map((section) => {
+        {sections.map((section, index) => {
           const isOpen = openSection === section.id;
           const triggerId = `details-trigger-${section.id}`;
           const panelId = `details-panel-${section.id}`;
@@ -49,6 +49,7 @@ export function AboutAccordion() {
                 aria-controls={panelId}
                 onClick={() => setOpenSection(isOpen ? null : section.id)}
               >
+                <span className="details-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
                 <span className="details-title"><span>{section.lead} </span><strong>{section.emphasis}</strong></span>
                 <ArrowUpRight className="details-arrow" size={24} strokeWidth={1.4} aria-hidden="true" />
               </button>

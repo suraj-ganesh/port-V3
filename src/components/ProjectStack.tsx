@@ -1,141 +1,218 @@
-import { ArrowDownRight, ArrowUpRight, ChevronDown, MoveUpRight, Play } from 'lucide-react';
-import { gsap } from 'gsap';
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { categoryCopy, projects, type Project, type ProjectCategory } from '../data/content';
+import { GraphicsCylinderStage } from './GraphicsCylinderStage';
+import { VideoRibbonStage } from './VideoRibbonStage';
+import { WebVortexStage } from './WebVortexStage';
 
 type Props = { onOpenProject: (project: Project) => void };
 
 const categories: ProjectCategory[] = ['video', 'graphics', 'websites'];
-const names: Record<ProjectCategory, string> = { video: 'VIDEO', graphics: 'GRAPHICS', websites: 'WEB' };
-const INITIAL_VISIBLE = 4;
+
+const clamp = (value: number, min = 0, max = 1) => Math.min(Math.max(value, min), max);
 
 export function ProjectStack({ onOpenProject }: Props) {
-  const [active, setActive] = useState<ProjectCategory>('video');
-  const [expanded, setExpanded] = useState(false);
-  const visibleProjects = useMemo(() => projects.filter((project) => project.category === active), [active]);
-  const shownProjects = expanded ? visibleProjects : visibleProjects.slice(0, INITIAL_VISIBLE);
-  const hiddenCount = Math.max(visibleProjects.length - INITIAL_VISIBLE, 0);
-  const content = categoryCopy[active];
+  const stackRef = useRef<HTMLDivElement>(null);
+  const videoTrackRef = useRef<HTMLDivElement>(null);
+  const graphicsTrackRef = useRef<HTMLDivElement>(null);
+  const webTrackRef = useRef<HTMLDivElement>(null);
 
-  const selectCategory = (category: ProjectCategory) => {
-    setActive(category);
-    setExpanded(false);
-  };
+  const videoCardRef = useRef<HTMLDivElement>(null);
+  const graphicsCardRef = useRef<HTMLDivElement>(null);
+  const webCardRef = useRef<HTMLDivElement>(null);
 
-  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, category: ProjectCategory) => {
-    const index = categories.indexOf(category);
-    let next: ProjectCategory | undefined;
-    if (event.key === 'ArrowRight') next = categories[(index + 1) % categories.length];
-    if (event.key === 'ArrowLeft') next = categories[(index - 1 + categories.length) % categories.length];
-    if (event.key === 'Home') next = categories[0];
-    if (event.key === 'End') next = categories[categories.length - 1];
-    if (next) {
-      event.preventDefault();
-      selectCategory(next);
-      document.getElementById(`tab-${next}`)?.focus();
-    }
+  const videoProgressRef = useRef(0);
+  const graphicsProgressRef = useRef(0);
+  const webProgressRef = useRef(0);
+
+  const [inView, setInView] = useState({ video: false, graphics: false, web: false });
+
+  const grouped = useMemo(() => ({
+    video: projects.filter((project) => project.category === 'video'),
+    graphics: projects.filter((project) => project.category === 'graphics'),
+    websites: projects.filter((project) => project.category === 'websites'),
+  }), []);
+
+  useEffect(() => {
+    const stack = stackRef.current;
+    const videoTrack = videoTrackRef.current;
+    const graphicsTrack = graphicsTrackRef.current;
+    const webTrack = webTrackRef.current;
+    if (!stack || !videoTrack || !graphicsTrack || !webTrack) return;
+
+    const updateProgress = () => {
+      const vh = Math.max(1, window.innerHeight);
+
+      const calcTrackProgress = (track: HTMLDivElement) => {
+        const rect = track.getBoundingClientRect();
+        const runway = Math.max(1, track.offsetHeight - vh);
+        return clamp(-rect.top / runway);
+      };
+
+      const calcOverlap = (nextTrack: HTMLDivElement) => {
+        const rect = nextTrack.getBoundingClientRect();
+        return clamp((vh - rect.top) / vh);
+      };
+
+      videoProgressRef.current = calcTrackProgress(videoTrack);
+      graphicsProgressRef.current = calcTrackProgress(graphicsTrack);
+      webProgressRef.current = calcTrackProgress(webTrack);
+
+      const videoOverlap = calcOverlap(graphicsTrack);
+      const graphicsOverlap = calcOverlap(webTrack);
+
+      if (videoCardRef.current) {
+        const scale = 1 - videoOverlap * 0.055;
+        const opacity = 1 - videoOverlap * 0.4;
+        const y = -videoOverlap * 16;
+        videoCardRef.current.style.transform = `translate3d(0, ${y}px, 0) scale(${scale})`;
+        videoCardRef.current.style.opacity = String(opacity);
+      }
+
+      if (graphicsCardRef.current) {
+        const scale = 1 - graphicsOverlap * 0.055;
+        const opacity = 1 - graphicsOverlap * 0.4;
+        const y = -graphicsOverlap * 16;
+        graphicsCardRef.current.style.transform = `translate3d(0, ${y}px, 0) scale(${scale})`;
+        graphicsCardRef.current.style.opacity = String(opacity);
+      }
+
+      const stackRect = stack.getBoundingClientRect();
+      void stackRect;
+    };
+
+    updateProgress();
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    window.addEventListener('resize', updateProgress);
+    return () => {
+      window.removeEventListener('scroll', updateProgress);
+      window.removeEventListener('resize', updateProgress);
+    };
+  }, []);
+
+  useEffect(() => {
+    const entries: Array<[HTMLDivElement | null, 'video' | 'graphics' | 'web']> = [
+      [videoTrackRef.current, 'video'],
+      [graphicsTrackRef.current, 'graphics'],
+      [webTrackRef.current, 'web'],
+    ];
+
+    const observer = new IntersectionObserver(
+      (records) => {
+        setInView((prev) => {
+          const next = { ...prev };
+          records.forEach((record) => {
+            const match = entries.find(([el]) => el === record.target);
+            if (match) next[match[1]] = record.isIntersecting;
+          });
+          return next;
+        });
+      },
+      { rootMargin: '180px 0px' },
+    );
+
+    entries.forEach(([el]) => {
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  const scrollToChapter = (category: ProjectCategory) => {
+    const map: Record<ProjectCategory, HTMLDivElement | null> = {
+      video: videoTrackRef.current,
+      graphics: graphicsTrackRef.current,
+      websites: webTrackRef.current,
+    };
+    const track = map[category];
+    if (!track) return;
+    const top = track.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: top + 2, behavior: 'smooth' });
   };
 
   useEffect(() => {
     const handleHeroCategory = (event: Event) => {
       const category = (event as CustomEvent<ProjectCategory>).detail;
       if (categories.includes(category)) {
-        setActive(category);
-        setExpanded(false);
+        scrollToChapter(category);
       }
     };
     window.addEventListener('portfolio:category', handleHeroCategory);
     return () => window.removeEventListener('portfolio:category', handleHeroCategory);
   }, []);
 
-  useEffect(() => {
-    const panel = document.querySelector('.active-file-content');
-    if (!panel) return;
-    const context = gsap.context(() => {
-      gsap.fromTo(panel, { y: 14, autoAlpha: 0.3 }, { y: 0, autoAlpha: 1, duration: 0.42, ease: 'power2.out' });
-      gsap.fromTo(panel.querySelectorAll('.project-art'), { clipPath: 'inset(0 100% 0 0)' }, {
-        clipPath: 'inset(0 0% 0 0)', duration: 0.82, stagger: 0.13, ease: 'power3.out', clearProps: 'clipPath',
-        scrollTrigger: { trigger: panel, start: 'top 86%', once: true },
-      });
-      gsap.fromTo(panel.querySelectorAll('.project-card'), { y: 18, scale: 0.96, autoAlpha: 0 }, {
-        y: 0, scale: 1, autoAlpha: 1, duration: 0.62, stagger: 0.08, ease: 'back.out(1.1)', clearProps: 'transform,opacity,visibility',
-        scrollTrigger: { trigger: panel, start: 'top 86%', once: true },
-      });
-    }, panel);
-    return () => context.revert();
-  }, [active]);
-
-  useEffect(() => {
-    if (!expanded) return;
-    const extras = Array.from(document.querySelectorAll('.active-file-content .project-card')).slice(INITIAL_VISIBLE);
-    if (!extras.length) return;
-    const context = gsap.context(() => {
-      gsap.fromTo(extras, { y: 18, scale: 0.96, autoAlpha: 0 }, {
-        y: 0, scale: 1, autoAlpha: 1, duration: 0.52, stagger: 0.07, ease: 'back.out(1.1)', clearProps: 'transform,opacity,visibility',
-      });
-    });
-    return () => context.revert();
-  }, [expanded]);
+  const renderChapterHeader = (category: ProjectCategory) => {
+    const content = categoryCopy[category];
+    return (
+      <header className="work-chapter-header">
+        <h3>{content.title}</h3>
+      </header>
+    );
+  };
 
   return (
-    <div className={`file-stack active-${active}`}>
-      <div className="file-tabs" role="tablist" aria-label="Project categories" data-stagger>
-        {categories.map((category) => (
-          <button
-            className={`file-tab tab-${category} ${active === category ? 'is-selected' : ''}`}
-            id={`tab-${category}`}
-            type="button"
-            role="tab"
-            aria-selected={active === category}
-            aria-controls={active === category ? `panel-${category}` : undefined}
-            tabIndex={active === category ? 0 : -1}
-            key={category}
-            onClick={() => selectCategory(category)}
-            onKeyDown={(event) => handleTabKeyDown(event, category)}
-          >
-            {names[category]}
-            {active === category && <ArrowDownRight size={14} aria-hidden="true" />}
-          </button>
-        ))}
-      </div>
-      <div
-        className={`active-file file-${active}`}
-        id={`panel-${active}`}
-        role="tabpanel"
-        aria-labelledby={`tab-${active}`}
-      >
-        <div className="active-file-content">
-          <div className="file-heading">
-            <h3>{content.title}</h3>
+    <div className="work-stack" ref={stackRef}>
+      {/* Chapter 01: Video File (Ribbon -> 4x2 Grid + See More) */}
+      <div className="work-chapter-track work-chapter-track--video" ref={videoTrackRef} data-category="video">
+        <article className="work-chapter work-chapter-video" aria-labelledby="video-work-heading">
+          <div className="work-file-tab work-file-tab--video" aria-hidden="true">
+            <span>Video</span>
           </div>
-          <div className={`project-grid project-grid-${active}`}>
-            {shownProjects.map((project) => (
-              <article className={`project-card project-${project.category}`} key={project.id}>
-                <button className="project-art" type="button" onClick={() => onOpenProject(project)} aria-label={`Open ${project.title} preview`}>
-                  <img src={project.cover} alt={project.alt} loading="lazy" />
-                  <span className="project-launch">{project.videoSrc ? <Play size={15} fill="currentColor" /> : <MoveUpRight size={17} />}</span>
-                </button>
-                <div className="project-info">
-                  <h4>{project.title}</h4>
-                </div>
-                <div className="project-foot">
-                  <p>{project.description}</p>
-                  <button className="view-project" onClick={() => onOpenProject(project)} type="button">
-                    {project.videoSrc ? 'PLAY PREVIEW' : 'VIEW PROJECT'} <ArrowUpRight size={13} />
-                  </button>
-                </div>
-              </article>
-            ))}
-          </div>
-          {hiddenCount > 0 && (
-            <div className="project-more-row">
-              <button className="project-more" type="button" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded}>
-                {expanded ? 'SHOW LESS' : 'SHOW MORE'}
-                <ChevronDown size={15} className={expanded ? 'is-flipped' : ''} aria-hidden="true" />
-              </button>
+          <div className="work-chapter-card" ref={videoCardRef}>
+            <div className="work-chapter-surface">
+              {renderChapterHeader('video')}
+              <h2 className="sr-only" id="video-work-heading">Video projects</h2>
+              <VideoRibbonStage
+                projects={grouped.video}
+                progressRef={videoProgressRef}
+                activeInView={inView.video}
+                onOpenProject={onOpenProject}
+              />
             </div>
-          )}
-        </div>
+          </div>
+        </article>
+      </div>
+
+      {/* Chapter 02: Graphics File (3D Cylinder Carousel + See More) */}
+      <div className="work-chapter-track work-chapter-track--graphics" ref={graphicsTrackRef} data-category="graphics">
+        <article className="work-chapter work-chapter-graphics" aria-labelledby="graphics-work-heading">
+          <div className="work-file-tab work-file-tab--graphics" aria-hidden="true">
+            <span>Graphics</span>
+          </div>
+          <div className="work-chapter-card" ref={graphicsCardRef}>
+            <div className="work-chapter-surface">
+              {renderChapterHeader('graphics')}
+              <h2 className="sr-only" id="graphics-work-heading">Graphics projects</h2>
+              <GraphicsCylinderStage
+                projects={grouped.graphics}
+                progressRef={graphicsProgressRef}
+                activeInView={inView.graphics}
+                onOpenProject={onOpenProject}
+              />
+            </div>
+          </div>
+        </article>
+      </div>
+
+      {/* Chapter 03: Web File (Circular 3D Vortex Cards -> Click to Open Details) */}
+      <div className="work-chapter-track work-chapter-track--web" ref={webTrackRef} data-category="websites">
+        <article className="work-chapter work-chapter-web" aria-labelledby="web-work-heading">
+          <div className="work-file-tab work-file-tab--web" aria-hidden="true">
+            <span>Web</span>
+          </div>
+          <div className="work-chapter-card" ref={webCardRef}>
+            <div className="work-chapter-surface">
+              {renderChapterHeader('websites')}
+              <h2 className="sr-only" id="web-work-heading">Web projects</h2>
+              <WebVortexStage
+                projects={grouped.websites}
+                progressRef={webProgressRef}
+                activeInView={inView.web}
+                onOpenProject={onOpenProject}
+              />
+            </div>
+          </div>
+        </article>
       </div>
     </div>
   );

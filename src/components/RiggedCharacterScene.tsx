@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useMemo, useRef, type MutableRefObject } from 'react';
-import { AdaptiveDpr } from '@react-three/drei';
+import { AdaptiveDpr, Environment, Lightformer } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -41,32 +41,16 @@ const quinticInOut = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 
 gsap.registerPlugin(ScrollTrigger);
 
-function createSoftToonGradient(): THREE.DataTexture {
-  // Smooth 6-step gradient for softer, high-end stylized vinyl/cartoon shading
-  const colors = new Uint8Array([
-    72, 68, 66, 255,
-    118, 112, 108, 255,
-    165, 160, 156, 255,
-    208, 204, 200, 255,
-    238, 235, 232, 255,
-    255, 255, 255, 255,
-  ]);
-  const texture = new THREE.DataTexture(colors, 6, 1, THREE.RGBAFormat);
-  texture.minFilter = THREE.LinearFilter;
-  texture.magFilter = THREE.LinearFilter;
-  texture.generateMipmaps = false;
-  texture.needsUpdate = true;
-  return texture;
-}
-
 function addSoftOutline(
   geometry: THREE.BufferGeometry,
-  thickness = 1.028,
-  color = '#171514',
+  thickness = 1.016,
+  color = '#1a1716',
 ): THREE.Mesh {
   const mat = new THREE.MeshBasicMaterial({
     color,
     side: THREE.BackSide,
+    transparent: true,
+    opacity: 0.85,
   });
   const outline = new THREE.Mesh(geometry, mat);
   outline.scale.setScalar(thickness);
@@ -76,7 +60,7 @@ function addSoftOutline(
 function createSmoothPart(
   geometry: THREE.BufferGeometry,
   material: THREE.Material,
-  outlineThickness = 1.028,
+  outlineThickness = 1.016,
 ): THREE.Group {
   const group = new THREE.Group();
   const mesh = new THREE.Mesh(geometry, material);
@@ -87,36 +71,83 @@ function createSmoothPart(
   return group;
 }
 
-function buildSmoothCartoonCharacter(gradientMap: THREE.DataTexture) {
+function buildSmoothCartoonCharacter() {
   const root = new THREE.Group();
 
-  const skinMat = new THREE.MeshToonMaterial({ color: '#c48964', gradientMap });
-  const skinShadowMat = new THREE.MeshToonMaterial({ color: '#a86e4c', gradientMap });
-  const hairMat = new THREE.MeshToonMaterial({ color: '#1b1817', gradientMap });
+  const skinMat = new THREE.MeshPhysicalMaterial({
+    color: '#cc8f6a',
+    roughness: 0.58,
+    metalness: 0.02,
+    sheen: 0.35,
+    sheenRoughness: 0.65,
+    sheenColor: new THREE.Color('#ffbfa0'),
+    clearcoat: 0.06,
+    clearcoatRoughness: 0.7,
+  });
+  const skinShadowMat = new THREE.MeshPhysicalMaterial({
+    color: '#b47855',
+    roughness: 0.64,
+    metalness: 0.02,
+    sheen: 0.25,
+    sheenRoughness: 0.7,
+    sheenColor: new THREE.Color('#e8a382'),
+  });
+  const hairMat = new THREE.MeshPhysicalMaterial({
+    color: '#1b1817',
+    roughness: 0.48,
+    metalness: 0.05,
+    sheen: 0.4,
+    sheenRoughness: 0.5,
+    sheenColor: new THREE.Color('#4a4340'),
+    clearcoat: 0.15,
+    clearcoatRoughness: 0.5,
+  });
   const jacketMat = new THREE.MeshPhysicalMaterial({
-    color: '#201d1c',
-    roughness: 0.42,
-    metalness: 0.08,
-    clearcoat: 0.35,
-    clearcoatRoughness: 0.45,
+    color: '#161515',
+    roughness: 0.24,
+    metalness: 0.14,
+    clearcoat: 0.85,
+    clearcoatRoughness: 0.22,
+    sheen: 0.25,
+    sheenColor: new THREE.Color('#4a4644'),
   });
   const jacketTrimMat = new THREE.MeshPhysicalMaterial({
-    color: '#2b2726',
-    roughness: 0.5,
-    metalness: 0.06,
-    clearcoat: 0.2,
+    color: '#222020',
+    roughness: 0.48,
+    metalness: 0.08,
+    clearcoat: 0.25,
   });
-  const shirtMat = new THREE.MeshToonMaterial({ color: '#111010', gradientMap });
-  const pantsMat = new THREE.MeshToonMaterial({ color: '#3b3936', gradientMap });
-  const beltMat = new THREE.MeshToonMaterial({ color: '#161514', gradientMap });
-  const metalMat = new THREE.MeshStandardMaterial({ color: '#dfe2e6', metalness: 0.85, roughness: 0.2 });
-  const emblemMat = new THREE.MeshBasicMaterial({ color: '#c40002' });
-  const scleraMat = new THREE.MeshBasicMaterial({ color: '#fcfbf7' });
-  const irisMat = new THREE.MeshBasicMaterial({ color: '#342018' });
+  const collarMat = new THREE.MeshPhysicalMaterial({
+    color: '#5c3824',
+    roughness: 0.52,
+    metalness: 0.04,
+    sheen: 0.3,
+    sheenColor: new THREE.Color('#8a5638'),
+    clearcoat: 0.15,
+  });
+  const shirtMat = new THREE.MeshStandardMaterial({ color: '#111010', roughness: 0.85, metalness: 0.02 });
+  const pantsMat = new THREE.MeshStandardMaterial({ color: '#463f3a', roughness: 0.78, metalness: 0.04 });
+  const shoeMat = new THREE.MeshPhysicalMaterial({
+    color: '#4a281c',
+    roughness: 0.32,
+    metalness: 0.08,
+    clearcoat: 0.55,
+    clearcoatRoughness: 0.25,
+  });
+  const beltMat = new THREE.MeshPhysicalMaterial({ color: '#161514', roughness: 0.4, metalness: 0.1, clearcoat: 0.3 });
+  const metalMat = new THREE.MeshStandardMaterial({ color: '#e6e9ed', metalness: 0.92, roughness: 0.16 });
+  const emblemMat = new THREE.MeshStandardMaterial({ color: '#d40003', roughness: 0.3, metalness: 0.1, emissive: '#3a0000', emissiveIntensity: 0.35 });
+  const scleraMat = new THREE.MeshStandardMaterial({ color: '#fcfbf7', roughness: 0.2, metalness: 0.0 });
+  const irisMat = new THREE.MeshStandardMaterial({ color: '#3b241b', roughness: 0.25, metalness: 0.05 });
   const pupilMat = new THREE.MeshBasicMaterial({ color: '#090808' });
   const catchlightMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
-  const lidMat = new THREE.MeshToonMaterial({ color: '#ae7452', gradientMap });
-  const browMat = new THREE.MeshToonMaterial({ color: '#171413', gradientMap });
+  const lidMat = new THREE.MeshPhysicalMaterial({
+    color: '#b67a58',
+    roughness: 0.6,
+    sheen: 0.25,
+    sheenColor: new THREE.Color('#f0ad8c'),
+  });
+  const browMat = new THREE.MeshStandardMaterial({ color: '#171413', roughness: 0.65 });
 
   // Lower body / trousers & belt
   const hipsGroup = new THREE.Group();
@@ -127,12 +158,24 @@ function buildSmoothCartoonCharacter(gradientMap: THREE.DataTexture) {
   pelvis.position.set(0, -1.62, 0);
   hipsGroup.add(pelvis);
 
-  const legGeo = new THREE.CapsuleGeometry(0.205, 1.15, 14, 24);
-  const leftLeg = createSmoothPart(legGeo, pantsMat, 1.026);
-  leftLeg.position.set(-0.22, -2.42, 0);
-  const rightLeg = createSmoothPart(legGeo, pantsMat, 1.026);
-  rightLeg.position.set(0.22, -2.42, 0);
+  const legGeo = new THREE.CapsuleGeometry(0.225, 1.15, 14, 24);
+  const leftLeg = createSmoothPart(legGeo, pantsMat, 1.016);
+  leftLeg.position.set(-0.23, -2.42, 0);
+  const rightLeg = createSmoothPart(legGeo, pantsMat, 1.016);
+  rightLeg.position.set(0.23, -2.42, 0);
   hipsGroup.add(leftLeg, rightLeg);
+
+  // Brown leather loafers
+  const shoeGeo = new THREE.CapsuleGeometry(0.135, 0.24, 12, 20);
+  const leftShoe = createSmoothPart(shoeGeo, shoeMat, 1.016);
+  leftShoe.rotation.x = Math.PI / 2;
+  leftShoe.scale.set(0.95, 1, 0.72);
+  leftShoe.position.set(-0.23, -3.14, 0.1);
+  const rightShoe = createSmoothPart(shoeGeo, shoeMat, 1.016);
+  rightShoe.rotation.x = Math.PI / 2;
+  rightShoe.scale.set(0.95, 1, 0.72);
+  rightShoe.position.set(0.23, -3.14, 0.1);
+  hipsGroup.add(leftShoe, rightShoe);
 
   const belt = createSmoothPart(new THREE.TorusGeometry(0.42, 0.065, 14, 32), beltMat, 1.022);
   belt.rotation.x = Math.PI / 2;
@@ -178,17 +221,26 @@ function buildSmoothCartoonCharacter(gradientMap: THREE.DataTexture) {
   hem.position.set(0, 0.08, 0.01);
   torsoGroup.add(hem);
 
-  // Smooth rounded collar
+  // Brown leather folded collar
   const collar = createSmoothPart(
     new THREE.TorusGeometry(0.25, 0.075, 14, 28, Math.PI * 1.48),
-    jacketTrimMat,
-    1.026,
+    collarMat,
+    1.016,
   );
   collar.rotation.set(Math.PI * 0.44, 0, Math.PI * 0.76);
   collar.position.set(0, 1.38, 0.05);
   torsoGroup.add(collar);
 
-  // Smooth zipper lines & vermilion emblem
+  const lapelGeo = new THREE.BoxGeometry(0.15, 0.16, 0.045);
+  const lapelL = createSmoothPart(lapelGeo, collarMat, 1.014);
+  lapelL.position.set(-0.2, 1.29, 0.25);
+  lapelL.rotation.set(-0.32, 0.22, 0.38);
+  const lapelR = createSmoothPart(lapelGeo, collarMat, 1.014);
+  lapelR.position.set(0.2, 1.29, 0.25);
+  lapelR.rotation.set(-0.32, -0.22, -0.38);
+  torsoGroup.add(lapelL, lapelR);
+
+  // Smooth zipper lines, chest snap buttons & vermilion emblem
   const zipGeo = new THREE.CapsuleGeometry(0.012, 0.95, 6, 10);
   const zipL = new THREE.Mesh(zipGeo, metalMat);
   zipL.position.set(-0.14, 0.7, 0.39);
@@ -196,18 +248,48 @@ function buildSmoothCartoonCharacter(gradientMap: THREE.DataTexture) {
   zipR.position.set(0.14, 0.7, 0.39);
   torsoGroup.add(zipL, zipR);
 
+  const snapGeo = new THREE.SphereGeometry(0.02, 12, 10);
+  const snapL = new THREE.Mesh(snapGeo, metalMat);
+  snapL.scale.set(1, 1, 0.45);
+  snapL.position.set(-0.38, 1.06, 0.35);
+  const snapR = new THREE.Mesh(snapGeo, metalMat);
+  snapR.scale.set(1, 1, 0.45);
+  snapR.position.set(0.38, 1.06, 0.35);
+  torsoGroup.add(snapL, snapR);
+
   const emblem = new THREE.Mesh(new THREE.SphereGeometry(0.03, 14, 12), emblemMat);
   emblem.scale.set(1, 1, 0.35);
   emblem.position.set(0.29, 0.96, 0.395);
   torsoGroup.add(emblem);
 
-  // Silver chain & rounded pendant
-  const chain = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.011, 10, 32, Math.PI * 1.18), metalMat);
+  // Silver chain & dog-tag pendant
+  const chain = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.01, 10, 32, Math.PI * 1.18), metalMat);
   chain.position.set(0, 1.33, 0.21);
   chain.rotation.set(Math.PI * 0.42, 0, Math.PI * 0.91);
-  const pendant = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.036, 8, 12), metalMat);
-  pendant.position.set(0, 1.14, 0.34);
+  const pendant = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.068, 0.014), metalMat);
+  pendant.position.set(0, 1.13, 0.345);
   torsoGroup.add(chain, pendant);
+
+  // Hanging sunglasses tucked into the tee
+  const glassesGroup = new THREE.Group();
+  glassesGroup.position.set(0, 0.94, 0.425);
+  const lensGeo = new THREE.CylinderGeometry(0.045, 0.045, 0.012, 18);
+  const lensMat = new THREE.MeshPhysicalMaterial({
+    color: '#0d0d0e',
+    roughness: 0.12,
+    metalness: 0.2,
+    clearcoat: 0.9,
+  });
+  const lensTop = new THREE.Mesh(lensGeo, lensMat);
+  lensTop.rotation.x = Math.PI / 2;
+  lensTop.position.set(0, 0.055, 0);
+  const lensBottom = new THREE.Mesh(lensGeo, lensMat);
+  lensBottom.rotation.x = Math.PI / 2;
+  lensBottom.position.set(0, -0.055, 0);
+  const bridge = new THREE.Mesh(new THREE.CapsuleGeometry(0.006, 0.035, 6, 8), jacketTrimMat);
+  bridge.position.set(0, 0, 0.005);
+  glassesGroup.add(lensTop, lensBottom, bridge);
+  torsoGroup.add(glassesGroup);
 
   // Smooth articulated arms & hands
   const armL = new THREE.Group();
@@ -261,9 +343,9 @@ function buildSmoothCartoonCharacter(gradientMap: THREE.DataTexture) {
   cranium.position.set(0, 0.32, 0);
   headGroup.add(cranium);
 
-  const chin = createSmoothPart(new THREE.SphereGeometry(0.24, 24, 20), skinMat, 1.025);
-  chin.scale.set(0.92, 1.02, 0.88);
-  chin.position.set(0, 0.1, 0.06);
+  const chin = createSmoothPart(new THREE.SphereGeometry(0.23, 24, 20), skinMat, 1.016);
+  chin.scale.set(0.84, 1.06, 0.86);
+  chin.position.set(0, 0.09, 0.06);
   headGroup.add(chin);
 
   // Smooth Ears
@@ -277,9 +359,9 @@ function buildSmoothCartoonCharacter(gradientMap: THREE.DataTexture) {
   headGroup.add(earL, earR);
 
   // Smooth Nose
-  const nose = createSmoothPart(new THREE.CapsuleGeometry(0.032, 0.06, 10, 14), skinShadowMat, 1.035);
-  nose.position.set(0, 0.24, 0.385);
-  nose.rotation.x = 0.28;
+  const nose = createSmoothPart(new THREE.CapsuleGeometry(0.028, 0.055, 10, 14), skinMat, 1.012);
+  nose.position.set(0, 0.24, 0.382);
+  nose.rotation.x = 0.26;
   headGroup.add(nose);
 
   // Expressive Cartoon Eyes with tracking pupils & blinking lids
@@ -422,12 +504,18 @@ function CartoonCharacter({
   gazePreset,
   onReady,
 }: RiggedCharacterSceneProps) {
+  const { camera } = useThree();
   const rootRef = useRef<THREE.Group>(null);
   const currentAim = useRef({ yaw: 0, pitch: 0 });
   const idleTime = useRef(0);
   const blinkTimer = useRef(2.4);
   const blinkAmount = useRef(0);
   const hoverPop = useRef(0);
+  const waveTarget = useRef(0);
+  const waveBlend = useRef(0);
+  const waveTimer = useRef<number | null>(null);
+  const raycaster = useMemo(() => new THREE.Raycaster(), []);
+  const ndc = useMemo(() => new THREE.Vector2(), []);
 
   const scrollMotion = useRef<ScrollMotion>({
     x: 0,
@@ -447,8 +535,7 @@ function CartoonCharacter({
   });
 
   const rig = useMemo(() => {
-    const gradientMap = createSoftToonGradient();
-    return buildSmoothCartoonCharacter(gradientMap);
+    return buildSmoothCartoonCharacter();
   }, []);
 
   useEffect(() => {
@@ -475,14 +562,14 @@ function CartoonCharacter({
           { x: rightX, y: -2.45, scale: 1.05, rotY: -Math.PI * 0.48, gaze: { yaw: 6, pitch: -2 } },
           { x: leftX, y: -2.45, scale: 1.05, rotY: Math.PI * 2 + Math.PI * 0.48, gaze: { yaw: -6, pitch: 0 } },
           { x: journeyX, y: -1.1, scale: 0.82, rotY: Math.PI * 3, gaze: { yaw: 0, pitch: -2 } },
-          { x: 0, y: -3.9, scale: 0.66, rotY: Math.PI * 4, gaze: { yaw: 0, pitch: 4 } },
+          { x: rightX * 0.78, y: -0.32, scale: 0.68, rotY: Math.PI * 4 - 0.2, gaze: { yaw: -8, pitch: -2 } },
         ]
         : [
           { x: 0, y: -0.95, scale: 0.78, rotY: 0, gaze: { yaw: 0, pitch: 0 } },
           { x: rightX, y: -3.15, scale: 1.38, rotY: -Math.PI * 0.48, gaze: { yaw: 6, pitch: -2 } },
           { x: leftX, y: -3.15, scale: 1.38, rotY: Math.PI * 2 + Math.PI * 0.48, gaze: { yaw: -6, pitch: 0 } },
           { x: journeyX, y: -1.35, scale: 1.02, rotY: Math.PI * 3, gaze: { yaw: 0, pitch: -2 } },
-          { x: 0, y: -4.25, scale: 0.78, rotY: Math.PI * 4, gaze: { yaw: 0, pitch: 4 } },
+          { x: rightX * 0.92, y: -0.18, scale: 0.9, rotY: Math.PI * 4 - 0.24, gaze: { yaw: -10, pitch: -2 } },
         ];
 
       const sectionCenters = sections.map((section) => clamp(section.offsetTop / maxScroll, 0, 1));
@@ -570,6 +657,64 @@ function CartoonCharacter({
   }, []);
 
   useEffect(() => {
+    const triggerWave = () => {
+      waveTarget.current = 1;
+      if (waveTimer.current) window.clearTimeout(waveTimer.current);
+      waveTimer.current = window.setTimeout(() => {
+        waveTarget.current = 0;
+      }, 2600);
+      window.dispatchEvent(new CustomEvent('character:wave'));
+    };
+
+    const hitTestCharacter = (clientX: number, clientY: number) => {
+      const root = rootRef.current;
+      if (!root) return false;
+      ndc.set((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      const hits = raycaster.intersectObject(root, true);
+      return hits.length > 0;
+    };
+
+    const onWindowClick = (event: MouseEvent) => {
+      const targetEl = event.target as HTMLElement | null;
+      if (targetEl?.closest('a, button, input, textarea, [role="button"], [role="tab"], .cg-pill')) {
+        return;
+      }
+      if (hitTestCharacter(event.clientX, event.clientY)) {
+        triggerWave();
+      }
+    };
+
+    const onWindowPointerMove = (event: PointerEvent) => {
+      const targetEl = event.target as HTMLElement | null;
+      if (targetEl?.closest('a, button, input, textarea, [role="button"], [role="tab"], .cg-pill')) {
+        document.body.style.cursor = '';
+        return;
+      }
+      document.body.style.cursor = hitTestCharacter(event.clientX, event.clientY) ? 'pointer' : '';
+    };
+
+    const onExternalWave = () => {
+      waveTarget.current = 1;
+      if (waveTimer.current) window.clearTimeout(waveTimer.current);
+      waveTimer.current = window.setTimeout(() => {
+        waveTarget.current = 0;
+      }, 2600);
+    };
+
+    window.addEventListener('click', onWindowClick);
+    window.addEventListener('pointermove', onWindowPointerMove, { passive: true });
+    window.addEventListener('character:trigger-wave', onExternalWave);
+    return () => {
+      window.removeEventListener('click', onWindowClick);
+      window.removeEventListener('pointermove', onWindowPointerMove);
+      window.removeEventListener('character:trigger-wave', onExternalWave);
+      if (waveTimer.current) window.clearTimeout(waveTimer.current);
+      document.body.style.cursor = '';
+    };
+  }, [camera, ndc, raycaster]);
+
+  useEffect(() => {
     onReady();
   }, [onReady]);
 
@@ -606,16 +751,26 @@ function CartoonCharacter({
     currentAim.current.yaw = THREE.MathUtils.damp(currentAim.current.yaw, targetYaw, 12, delta);
     currentAim.current.pitch = THREE.MathUtils.damp(currentAim.current.pitch, targetPitch, 12, delta);
 
-    // Responsive head, neck, torso & subtle shoulder sway
+    // Responsive head, neck, torso & subtle shoulder sway + hello wave expression
+    waveBlend.current = THREE.MathUtils.damp(waveBlend.current, waveTarget.current, 9, delta);
+    const w = waveBlend.current;
+
     rig.headGroup.rotation.y = currentAim.current.yaw * 0.85;
-    rig.headGroup.rotation.x = -currentAim.current.pitch * 0.72;
-    rig.headGroup.rotation.z = -currentAim.current.yaw * 0.16;
+    rig.headGroup.rotation.x = -currentAim.current.pitch * 0.72 - w * 0.08;
+    rig.headGroup.rotation.z = -currentAim.current.yaw * 0.16 + w * Math.sin(idleTime.current * 8) * 0.08;
     rig.neckGroup.rotation.y = currentAim.current.yaw * 0.34;
     rig.neckGroup.rotation.x = -currentAim.current.pitch * 0.25;
     rig.torsoGroup.rotation.y = currentAim.current.yaw * 0.22;
     rig.torsoGroup.rotation.z = -currentAim.current.yaw * 0.04;
-    rig.armL.rotation.z = Math.sin(idleTime.current * 1.45) * 0.015 + currentAim.current.yaw * 0.04;
-    rig.armR.rotation.z = -Math.sin(idleTime.current * 1.45) * 0.015 + currentAim.current.yaw * 0.04;
+
+    const restArmL = Math.sin(idleTime.current * 1.45) * 0.015 + currentAim.current.yaw * 0.04;
+    const restArmR = -Math.sin(idleTime.current * 1.45) * 0.015 + currentAim.current.yaw * 0.04;
+    const waveShakeR = Math.PI * 0.78 + Math.sin(idleTime.current * 15) * 0.26;
+
+    rig.armL.rotation.z = restArmL;
+    rig.armR.rotation.z = THREE.MathUtils.lerp(restArmR, waveShakeR, w);
+    rig.armL.rotation.x = 0;
+    rig.armR.rotation.x = THREE.MathUtils.lerp(0, -0.18, w);
 
     // Expressive eyes & reactive eyebrows
     const eyeOffsetX = clamp(currentAim.current.yaw * 0.095, -0.036, 0.036);
@@ -626,11 +781,11 @@ function CartoonCharacter({
     rig.pupilR.position.y = eyeOffsetY;
 
     hoverPop.current = THREE.MathUtils.damp(hoverPop.current, gazePreset ? 1 : 0, 10, delta);
-    const browLift = clamp(currentAim.current.pitch * 0.045, -0.008, 0.018) + hoverPop.current * 0.015;
+    const browLift = clamp(currentAim.current.pitch * 0.045, -0.008, 0.018) + hoverPop.current * 0.015 + w * 0.022;
     rig.browL.position.y = 0.44 + browLift;
     rig.browR.position.y = 0.44 + browLift;
 
-    const breath = Math.sin(idleTime.current * 1.45) * 0.014;
+    const breath = Math.sin(idleTime.current * 1.45) * 0.014 + w * Math.abs(Math.sin(idleTime.current * 7.5)) * 0.045;
     rig.torsoGroup.position.y = -1.3 + breath;
 
     // Smooth spline-damped scroll motion
@@ -671,10 +826,15 @@ export function RiggedCharacterScene(props: RiggedCharacterSceneProps) {
       style={{ pointerEvents: 'none' }}
     >
       <CameraRig />
-      <hemisphereLight args={['#ffffff', '#d4cfc7', 1.1]} />
-      <directionalLight position={[-3.5, 5.5, 7]} intensity={1.75} color="#fffcf7" />
-      <directionalLight position={[4.5, 2, 5]} intensity={0.9} color="#eef3ff" />
-      <directionalLight position={[0.5, 4.5, -6]} intensity={1.35} color="#ffffff" />
+      <Environment resolution={256}>
+        <Lightformer form="rect" intensity={2.2} color="#fffcf7" scale={[6, 6, 1]} position={[-4, 4, 5]} target={[0, 0, 0]} />
+        <Lightformer form="rect" intensity={1.4} color="#dbe8ff" scale={[6, 6, 1]} position={[5, 2, 4]} target={[0, 0, 0]} />
+        <Lightformer form="ring" intensity={2.4} color="#ffffff" scale={4} position={[0, 4, -5]} target={[0, 0, 0]} />
+      </Environment>
+      <hemisphereLight args={['#ffffff', '#cbc5bc', 0.95]} />
+      <directionalLight position={[-3.5, 5.5, 7]} intensity={1.65} color="#fffaf2" />
+      <directionalLight position={[4.5, 2, 5]} intensity={0.85} color="#e6efff" />
+      <directionalLight position={[0.5, 4.5, -6]} intensity={1.6} color="#ffffff" />
       <Suspense fallback={null}>
         <CartoonCharacter {...props} />
       </Suspense>

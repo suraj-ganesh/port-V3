@@ -118,13 +118,23 @@ export function initContactPills(field: HTMLElement, nameEl: HTMLElement | null)
   let metrics: Metrics = { fieldW: 0, fieldH: 0, letters: [], nameTop: 0, nameH: 0 };
 
   const floorY = (cx: number): number => {
-    const { letters, nameTop, nameH } = metrics;
+    const { letters, nameTop } = metrics;
     let best = Infinity;
     for (const b of letters) {
       if (cx >= b.l - 2 && cx <= b.r + 2 && b.top < best) best = b.top;
     }
-    if (!Number.isFinite(best)) best = nameTop + nameH * 0.36;
+    if (!Number.isFinite(best)) best = nameTop > 0 ? nameTop - 16 : metrics.fieldH - 16;
     return best;
+  };
+
+  const rotExtents = (b: PillBody) => {
+    const rad = (b.angle * Math.PI) / 180;
+    const c = Math.abs(Math.cos(rad));
+    const s = Math.abs(Math.sin(rad));
+    return {
+      hx: (b.w * c + b.h * s) / 2,
+      hy: (b.w * s + b.h * c) / 2,
+    };
   };
 
   const paint = (b: PillBody) => {
@@ -139,8 +149,8 @@ export function initContactPills(field: HTMLElement, nameEl: HTMLElement | null)
     const fr = field.getBoundingClientRect();
     const letters = nameEl ? measureLetters(nameEl) : [];
     const nr = nameEl?.getBoundingClientRect();
-    const fs = nameEl ? parseFloat(getComputedStyle(nameEl).fontSize) || 16 : 16;
-    const capTop = nr ? nr.top - fr.top + fs * 0.08 : fr.height;
+    // Keep a strict 16px buffer above the SURAJ GANESH lettering so pills never overlap text
+    const capTop = nr ? Math.max(80, nr.top - fr.top - 16) : Math.max(80, fr.height - 16);
     metrics = {
       fieldW: fr.width,
       fieldH: fr.height,
@@ -154,67 +164,57 @@ export function initContactPills(field: HTMLElement, nameEl: HTMLElement | null)
     };
 
     const n = bodies.length;
-    const narrow = metrics.fieldW < 640;
-    const GAP = 12;
+    const GAP = 14;
 
     bodies.forEach((b) => {
       b.w = b.el.offsetWidth || 120;
       b.h = b.el.offsetHeight || 44;
     });
 
-    if (narrow) {
-      const maxW = bodies.reduce((m, b) => Math.max(m, b.w), 0);
-      const cols = Math.max(1, Math.floor(metrics.fieldW / (maxW + GAP)));
-      const colW = metrics.fieldW / cols;
-      bodies.forEach((b, i) => {
-        const col = i % cols;
-        b.row = Math.floor(i / cols);
-        b.restX = Math.min(
-          Math.max((col + 0.5) * colW - b.w / 2 + rand(-8, 8), 4),
-          Math.max(4, metrics.fieldW - b.w - 4),
-        );
-      });
-    } else {
-      bodies.forEach((b, i) => {
-        b.row = 0;
-        const frac = n === 1 ? 0.5 : 0.06 + (0.88 * i) / (n - 1);
-        b.restX = Math.min(
-          Math.max(frac * metrics.fieldW - b.w / 2 + rand(-24, 24), 4),
-          Math.max(4, metrics.fieldW - b.w - 4),
-        );
-      });
-    }
-
     const halfExt = (b: PillBody) => {
       const t = (b.tilt * Math.PI) / 180;
       return (b.w * Math.abs(Math.cos(t)) + b.h * Math.abs(Math.sin(t))) / 2;
     };
+    const halfExtY = (b: PillBody) => {
+      const t = (b.tilt * Math.PI) / 180;
+      return (b.w * Math.abs(Math.sin(t)) + b.h * Math.abs(Math.cos(t))) / 2;
+    };
 
-    if (!narrow) {
-      for (let pass = 0; pass < 2; pass += 1) {
-        const group = bodies.slice().sort((p, q) => p.restX - q.restX);
-        for (let k = 1; k < group.length; k += 1) {
-          const prev = group[k - 1];
-          const cur = group[k];
-          const prevC = prev.restX + prev.w / 2;
-          const minC = prevC + halfExt(prev) + halfExt(cur) + GAP;
-          const curC = cur.restX + cur.w / 2;
-          if (curC < minC) cur.restX += minC - curC;
-        }
-        const last = group[group.length - 1];
-        const overflow = last.restX + last.w / 2 + halfExt(last) - (metrics.fieldW - 4);
-        if (overflow > 0) {
-          const first = group[0];
-          const shift = Math.min(overflow, first.restX + first.w / 2 - halfExt(first) - 4);
-          if (shift > 0) group.forEach((b) => { b.restX -= shift; });
-        }
+    // Pack into non-overlapping rows based on actual rotated pill widths
+    const usableW = Math.max(220, metrics.fieldW - 24);
+    let rowIdx = 0;
+    let rowCursor = 12;
+    const rows: PillBody[][] = [[]];
+    for (let i = 0; i < n; i += 1) {
+      const b = bodies[i];
+      const extW = halfExt(b) * 2;
+      if (rows[rowIdx].length > 0 && rowCursor + extW + GAP > usableW) {
+        rowIdx += 1;
+        rows[rowIdx] = [];
+        rowCursor = 12;
       }
+      b.row = rowIdx;
+      rows[rowIdx].push(b);
+      rowCursor += extW + GAP;
     }
 
+    rows.forEach((rowBodies) => {
+      const totalRowW = rowBodies.reduce((sum, b) => sum + halfExt(b) * 2, 0) + GAP * Math.max(0, rowBodies.length - 1);
+      let cursorX = Math.max(12, (metrics.fieldW - totalRowW) / 2);
+      rowBodies.forEach((b) => {
+        const hx = halfExt(b);
+        b.restX = Math.min(Math.max(cursorX + hx - b.w / 2, 8), Math.max(8, metrics.fieldW - b.w - 8));
+        cursorX += hx * 2 + GAP;
+      });
+    });
+
+    const rowHeight = bodies.reduce((m, b) => Math.max(m, halfExtY(b) * 2), 48) + 12;
     bodies.forEach((b) => {
-      const rowLift = narrow ? b.row * (b.h + 12) : 0;
+      const hy = halfExtY(b);
+      const extraLift = hy - b.h / 2;
+      const rowLift = b.row * rowHeight;
       const cx = b.restX + b.w / 2;
-      b.restY = floorY(cx) - b.h - rowLift;
+      b.restY = Math.max(8, floorY(cx) - b.h - extraLift - rowLift);
       if (!b.awake && !b.grabbed && hasDropped) {
         b.x = b.restX;
         b.y = b.restY;
@@ -273,18 +273,20 @@ export function initContactPills(field: HTMLElement, nameEl: HTMLElement | null)
     b.y += b.vy * dt;
     b.angle += b.va * dt;
 
-    const fl = floorY(b.x + b.w / 2);
-    if (b.y + b.h >= fl && b.vy > 0) {
-      b.y = fl - b.h;
+    const { hy } = rotExtents(b);
+    const maxBottomY = floorY(b.x + b.w / 2) - (b.h / 2 + hy);
+    if (b.y >= maxBottomY && b.vy > 0) {
+      b.y = maxBottomY;
       b.vy = -b.vy * b.e;
       b.vx *= 0.82;
-      b.va = b.va * 0.35 + (Math.random() - 0.5) * 1.6;
+      b.va = b.va * 0.35 + (Math.random() - 0.5) * 1.4;
       b.bounces += 1;
       if (b.bounces >= 3 && Math.abs(b.vy) < 220) {
         b.vy = 0;
         b.settling = true;
       }
     }
+    if (b.y > maxBottomY) b.y = maxBottomY;
 
     if (b.x < -b.w * 0.4) {
       b.x = -b.w * 0.4;
@@ -371,37 +373,69 @@ export function initContactPills(field: HTMLElement, nameEl: HTMLElement | null)
   };
 
   const separatePairs = (now: number) => {
-    const MARGIN = 6;
+    const MARGIN = 10;
     const n = bodies.length;
-    for (let pass = 0; pass < 2; pass += 1) {
+    for (let pass = 0; pass < 4; pass += 1) {
       for (let i = 0; i < n; i += 1) {
         const a = bodies[i];
         if (a.grabbed || now < a.startAt) continue;
-        for (let j = 0; j < n; j += 1) {
-          if (i === j) continue;
+        for (let j = i + 1; j < n; j += 1) {
           const c = bodies[j];
           if (c.grabbed || now < c.startAt) continue;
-          const ox = (a.w + c.w) / 2 + MARGIN - Math.abs(a.x + a.w / 2 - (c.x + c.w / 2));
-          const oy = (a.h + c.h) / 2 + MARGIN - Math.abs(a.y + a.h / 2 - (c.y + c.h / 2));
+          const ea = rotExtents(a);
+          const ec = rotExtents(c);
+          const ax = a.x + a.w / 2;
+          const ay = a.y + a.h / 2;
+          const cx = c.x + c.w / 2;
+          const cy = c.y + c.h / 2;
+          const ox = ea.hx + ec.hx + MARGIN - Math.abs(ax - cx);
+          const oy = ea.hy + ec.hy + MARGIN - Math.abs(ay - cy);
           if (ox <= 0 || oy <= 0) continue;
+
+          const aStatic = !a.awake || a.settling;
           const cStatic = !c.awake || c.settling;
-          if (ox < oy) {
-            const s = a.x + a.w / 2 < c.x + c.w / 2 ? -1 : 1;
-            if (cStatic) a.x = clampPillX(metrics.fieldW, a, a.x + s * (ox + 0.5));
-            else {
+
+          if (ox < oy * 1.15) {
+            const s = ax < cx ? -1 : 1;
+            if (cStatic && !aStatic) {
+              a.x = clampPillX(metrics.fieldW, a, a.x + s * (ox + 0.5));
+            } else if (aStatic && !cStatic) {
+              c.x = clampPillX(metrics.fieldW, c, c.x - s * (ox + 0.5));
+            } else {
               a.x = clampPillX(metrics.fieldW, a, a.x + (s * ox) / 2);
               c.x = clampPillX(metrics.fieldW, c, c.x - (s * ox) / 2);
             }
           } else {
-            const s = a.y + a.h / 2 < c.y + c.h / 2 ? -1 : 1;
-            if (cStatic) a.y += s * (oy + 0.5);
-            else {
-              a.y += (s * oy) / 2;
-              c.y -= (s * oy) / 2;
+            // Never push a pill down below the text floor; always lift the upper pill upward
+            if (ay <= cy) {
+              if (!aStatic || cStatic) {
+                a.y = Math.max(4, a.y - (oy + 0.5));
+                a.vy = Math.min(a.vy, 0);
+              } else {
+                c.y = Math.max(4, c.y - (oy + 0.5));
+              }
+            } else {
+              if (!cStatic || aStatic) {
+                c.y = Math.max(4, c.y - (oy + 0.5));
+                c.vy = Math.min(c.vy, 0);
+              } else {
+                a.y = Math.max(4, a.y - (oy + 0.5));
+              }
             }
           }
           paint(a);
-          if (!cStatic) paint(c);
+          paint(c);
+        }
+      }
+      // Enforce floor boundary on every pill after each pass so nothing enters SURAJ GANESH
+      for (let i = 0; i < n; i += 1) {
+        const b = bodies[i];
+        if (b.grabbed || now < b.startAt) continue;
+        const { hy } = rotExtents(b);
+        const maxY = floorY(b.x + b.w / 2) - (b.h / 2 + hy);
+        if (b.y > maxY) {
+          b.y = maxY;
+          paint(b);
         }
       }
     }
@@ -438,12 +472,15 @@ export function initContactPills(field: HTMLElement, nameEl: HTMLElement | null)
       const slow = Math.hypot(b.vx, b.vy) < 150;
       b.stall = slow ? b.stall + 1 : 0;
       if (b.stall > 90 || (slow && now - b.startAt > 7000)) {
+        const { hy } = rotExtents(b);
+        const maxY = floorY(b.x + b.w / 2) - (b.h / 2 + hy);
         b.vx = 0;
         b.vy = 0;
         b.va = 0;
         b.angle = b.tilt;
         b.restX = b.x;
-        b.restY = b.y;
+        b.restY = Math.min(b.y, maxY);
+        b.y = b.restY;
         b.settling = true;
         b.stall = 0;
       }

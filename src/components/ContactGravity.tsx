@@ -15,6 +15,17 @@ export function ContactGravity({ onGazeChange }: ContactGravityProps) {
   const nameRef = useRef<HTMLHeadingElement>(null);
   const [inquiryOpen, setInquiryOpen] = useState(false);
   const [formSent, setFormSent] = useState(false);
+  const [copiedEmail, setCopiedEmail] = useState(false);
+
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(profile.email);
+    } catch {
+      /* fallback ignored */
+    }
+    setCopiedEmail(true);
+    window.setTimeout(() => setCopiedEmail(false), 2000);
+  };
 
   useEffect(() => {
     const field = fieldRef.current;
@@ -70,6 +81,17 @@ export function ContactGravity({ onGazeChange }: ContactGravityProps) {
       </div>
 
       <div className="cg-compartment">
+        <div className="cg-compartment-bar">
+          <span className="cg-compartment-hint">DRAG OR TOSS A PILL · CLICK TO CONNECT</span>
+          <div className="cg-compartment-actions">
+            <button type="button" className="cg-copy-email" onClick={copyEmail}>
+              {copiedEmail ? 'COPIED TO CLIPBOARD' : profile.email}
+            </button>
+            <a href="#top" className="cg-top-link">
+              TOP <ArrowUpRight size={12} aria-hidden="true" />
+            </a>
+          </div>
+        </div>
         <div className="cg-field" ref={fieldRef} data-contact-pills="">
           {links.map((link) => (
             <a

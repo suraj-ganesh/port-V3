@@ -1,11 +1,13 @@
-import { ArrowRight, Menu } from 'lucide-react';
+'use client';
+
+import { ArrowRight, Menu, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { GazeAim } from './RiggedCharacterScene';
 
 const links = [
-  { href: '#about', label: 'ABOUT' },
-  { href: '#work', label: 'WORK' },
-  { href: '#contact', label: 'CONTACT', arrow: true },
+  { href: '#about', label: 'About', id: 'about' },
+  { href: '#work', label: 'Work', id: 'work' },
+  { href: '#contact', label: 'Contact', id: 'contact', arrow: true },
 ];
 
 type NavigationProps = {
@@ -15,6 +17,14 @@ type NavigationProps = {
 export function Navigation({ onGazeChange }: NavigationProps) {
   const [active, setActive] = useState('about');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -33,37 +43,66 @@ export function Navigation({ onGazeChange }: NavigationProps) {
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    document.body.classList.add('modal-open');
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.classList.remove('modal-open');
+    };
+  }, [menuOpen]);
+
   return (
-    <header className="site-header">
+    <header className={`site-header ${scrolled ? 'is-scrolled' : ''}`}>
       <a className="wordmark" href="#top" aria-label="Suraj Ganesh, back to top">
         <img className="wordmark-logo" src="/logo.png" alt="" width={512} height={512} />
       </a>
+
       <button
-        className="mobile-menu-toggle"
+        className="nav-hamburger"
         type="button"
         aria-label={menuOpen ? 'Close navigation' : 'Open navigation'}
         aria-expanded={menuOpen}
+        aria-controls="site-menu-panel"
         onClick={() => setMenuOpen((open) => !open)}
       >
-        <Menu size={19} strokeWidth={1.7} />
+        {menuOpen ? <X size={20} strokeWidth={1.7} /> : <Menu size={20} strokeWidth={1.7} />}
       </button>
-      <nav className={`nav-links ${menuOpen ? 'is-open' : ''}`} aria-label="Main navigation">
-        {links.map((link, index) => (
-          <a
-            className={`nav-link ${active === link.href.slice(1) ? 'is-active' : ''}`}
-            href={link.href}
-            key={link.href}
-            style={{ ['--nav-index' as string]: index }}
-            onClick={() => setMenuOpen(false)}
-            onPointerEnter={() => {
-              if (link.href === '#contact') onGazeChange?.({ yaw: 0, pitch: -8 });
-            }}
-            onPointerLeave={() => onGazeChange?.(null)}
-          >
-            {link.label}
-            {link.arrow && <ArrowRight className="nav-arrow" size={27} strokeWidth={1.4} aria-hidden="true" />}
-          </a>
-        ))}
+
+      <div
+        className={`nav-menu-backdrop ${menuOpen ? 'is-open' : ''}`}
+        aria-hidden="true"
+        onClick={() => setMenuOpen(false)}
+      />
+      <nav
+        id="site-menu-panel"
+        className={`nav-menu-panel ${menuOpen ? 'is-open' : ''}`}
+        aria-label="Main navigation"
+        aria-hidden={!menuOpen}
+      >
+        <div className="nav-menu-links">
+          {links.map((link, index) => (
+            <a
+              key={link.href}
+              href={link.href}
+              className={`nav-menu-link ${active === link.id ? 'is-active' : ''}`}
+              style={{ transitionDelay: menuOpen ? `${90 + index * 55}ms` : '0ms' }}
+              tabIndex={menuOpen ? 0 : -1}
+              onClick={() => setMenuOpen(false)}
+              onPointerEnter={() => {
+                if (link.href === '#contact') onGazeChange?.({ yaw: 0, pitch: -8 });
+              }}
+              onPointerLeave={() => onGazeChange?.(null)}
+            >
+              <span>{link.label}</span>
+              {link.arrow && <ArrowRight className="nav-arrow" size={18} strokeWidth={1.8} aria-hidden="true" />}
+            </a>
+          ))}
+        </div>
       </nav>
     </header>
   );
