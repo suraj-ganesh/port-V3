@@ -4,7 +4,6 @@ import { ArrowUpRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { Project } from '../data/content';
-import { HoverNameCursor } from './core/Cursor';
 
 type WebVortexStageProps = {
   projects: Project[];
@@ -151,7 +150,7 @@ function drawCardCanvas(
 
   // Subtle top band
   ctx.fillStyle = preset.ink;
-  ctx.font = '700 44px "Nura", "Montserrat", sans-serif';
+  ctx.font = '700 44px "Gutica", sans-serif';
   ctx.textBaseline = 'middle';
   ctx.fillText(project.title, 42, 68);
 
@@ -250,7 +249,7 @@ export function WebVortexStage({
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const slotRef = useRef<HTMLDivElement>(null);
-  const pillRef = useRef<HTMLDivElement>(null);
+
   const barRef = useRef<HTMLDivElement>(null);
 
   const activeInViewRef = useRef(activeInView);
@@ -450,8 +449,8 @@ export function WebVortexStage({
     const onPointerLeave = () => {
       pointer.inside = false;
       hoveredIdx = -1;
-      if (pillRef.current) pillRef.current.style.opacity = '0';
-      stage.style.cursor = '';
+      delete document.body.dataset.cursorLabel;
+      delete document.body.dataset.cursorTone;
     };
 
     const onStageClick = (e: MouseEvent) => {
@@ -591,16 +590,15 @@ export function WebVortexStage({
         hoveredIdx = -1;
       }
 
-      stage.style.cursor = hoveredIdx >= 0 ? 'pointer' : '';
-      if (pillRef.current) {
-        if (hoveredIdx >= 0 && !anyOpen) {
-          pillRef.current.style.opacity = '1';
-          pillRef.current.style.transform = `translate3d(${pointer.clientX + 18}px, ${pointer.clientY + 18}px, 0) scale(1)`;
-          pillRef.current.innerHTML = `<i style="background:${cards[hoveredIdx].preset.accent}"></i><span>${cards[hoveredIdx].project.title}</span><small>View</small>`;
-        } else {
-          pillRef.current.style.opacity = '0';
-          pillRef.current.style.transform = `translate3d(${pointer.clientX + 18}px, ${pointer.clientY + 18}px, 0) scale(0.75)`;
+      const cursorLabel = hoveredIdx >= 0 && !anyOpen ? cards[hoveredIdx].project.title : '';
+      if (cursorLabel) {
+        if (document.body.dataset.cursorLabel !== cursorLabel) {
+          document.body.dataset.cursorLabel = cursorLabel;
+          document.body.dataset.cursorTone = 'green';
         }
+      } else if (document.body.dataset.cursorLabel) {
+        delete document.body.dataset.cursorLabel;
+        delete document.body.dataset.cursorTone;
       }
 
       const slotRect = slotRef.current?.getBoundingClientRect();
@@ -711,9 +709,7 @@ export function WebVortexStage({
     };
   }, [count, progressRef, selectCase, webProjects]);
 
-  const currentProject = webProjects[activeIndex] ?? webProjects[0];
   const openProject = openIndex !== null ? webProjects[openIndex] : null;
-  const hoveredWebProject = openIndex === null ? currentProject : null;
 
   return (
     <div
@@ -721,9 +717,7 @@ export function WebVortexStage({
       ref={stageRef}
       role="region"
       aria-label="Web projects circular 3D carousel"
-      data-cursor-parent
     >
-      {hoveredWebProject && <HoverNameCursor label={hoveredWebProject.title} color="#527a61" />}
       {!fallbackMode ? (
         <canvas className="web-vortex-canvas" ref={canvasRef} />
       ) : (
@@ -733,6 +727,8 @@ export function WebVortexStage({
               key={project.id}
               type="button"
               className="web-fallback-card"
+              data-cursor-label={project.title}
+              data-cursor-tone="green"
               onClick={() => selectCase(idx)}
             >
               <img src={project.cover} alt={project.alt} />
@@ -764,7 +760,7 @@ export function WebVortexStage({
         </div>
       </div>
 
-      <div className="web-follow-pill" ref={pillRef} aria-hidden="true" />
+
 
       {/* Shared-element target slot & split case-study details panel */}
       <div className={`web-case-layer ${openProject ? 'is-open' : ''}`} aria-hidden={!openProject}>

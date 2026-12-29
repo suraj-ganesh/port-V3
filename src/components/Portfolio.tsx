@@ -5,7 +5,8 @@ import { ArrowRight, Hand, Instagram, Linkedin, Youtube } from 'lucide-react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { AboutAccordion } from './AboutAccordion';
-import { ContactGravity } from './ContactGravity';
+import { AboutReveal } from './AboutReveal';
+import { CustomCursor } from './CustomCursor';
 import { FooterReveal } from './FooterReveal';
 import { HeroReveal } from './HeroReveal';
 import { Navigation } from './Navigation';
@@ -13,8 +14,9 @@ import { ProjectModal } from './ProjectModal';
 import { ProjectStack } from './ProjectStack';
 import { HeroScene, type GazeAim } from './HeroScene';
 import { LogoIntro } from './LogoIntro';
+import { Portal } from './core/Portal';
 import { ScrambleText } from './core/TextScramble';
-import { profile, skills, type Project, type ProjectCategory } from '../data/content';
+import { profile, type Project, type ProjectCategory } from '../data/content';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -55,8 +57,8 @@ export function Portfolio() {
 
   useEffect(() => {
     const context = gsap.context(() => {
-      // Smooth masked text reveals
-      gsap.utils.toArray<HTMLElement>('.about-heading, .about-intro, .cg-header h2, .cg-sub').forEach((el) => {
+      // Smooth masked text reveals (about section has its own scroll choreography)
+      gsap.utils.toArray<HTMLElement>('.cg-header h2, .cg-sub').forEach((el) => {
         gsap.fromTo(
           el,
           { y: 26, clipPath: 'inset(0 0 100% 0)', autoAlpha: 0 },
@@ -70,38 +72,6 @@ export function Portfolio() {
             scrollTrigger: { trigger: el, start: 'top 90%', once: true },
           },
         );
-      });
-
-      // Smooth photo loading / portrait reveal
-      gsap.utils.toArray<HTMLElement>('.portrait-card').forEach((card) => {
-        const img = card.querySelector<HTMLElement>('.portrait-photo');
-        gsap.fromTo(
-          card,
-          { y: 28, scale: 0.94, autoAlpha: 0 },
-          {
-            y: 0,
-            scale: 1,
-            autoAlpha: 1,
-            duration: 0.9,
-            ease: 'power3.out',
-            clearProps: 'transform',
-            scrollTrigger: { trigger: card, start: 'top 88%', once: true },
-          },
-        );
-        if (img) {
-          gsap.fromTo(
-            img,
-            { scale: 1.12, autoAlpha: 0 },
-            {
-              scale: 1,
-              autoAlpha: 1,
-              duration: 1.05,
-              ease: 'power3.out',
-              clearProps: 'transform',
-              scrollTrigger: { trigger: card, start: 'top 88%', once: true },
-            },
-          );
-        }
       });
 
       gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach((element) => {
@@ -172,7 +142,7 @@ export function Portfolio() {
       <a className="skip-link" href="#main">Skip to content</a>
       <div className="scroll-progress" aria-hidden="true" />
       <Navigation onGazeChange={setHeroGaze} />
-      <main id="main">
+      <main id="main" data-main>
         <section className="hero-section" id="top" aria-labelledby="hero-title">
           <HeroReveal activeCategory={hoveredCategory} />
           <div
@@ -186,7 +156,7 @@ export function Portfolio() {
               setHoveredCategory(null);
             }}
           >
-            <h1 id="hero-title" className="service-title"><a href="#work" onClick={() => openCategory('video')}><span>V</span><ScrambleText text="IDEO" delay={350} /></a></h1>
+            <h1 id="hero-title" className="service-title"><a href="#work" onClick={() => openCategory('video')}><span className="hero-initial">V</span><ScrambleText text="IDEO" delay={350} /></a></h1>
             <p className="service-subtitle"><ScrambleText text="CINEMATIC AND MOTION GRAPHICS" delay={650} /></p>
             <a className="service-play" href="#work" onClick={() => openCategory('video')} aria-label="Explore video projects"><ArrowRight size={17} strokeWidth={1.7} /></a>
           </div>
@@ -201,7 +171,7 @@ export function Portfolio() {
               setHoveredCategory(null);
             }}
           >
-            <a className="service-title" href="#work" onClick={() => openCategory('graphics')}><span>G</span><ScrambleText text="RAPHICS" delay={500} /></a>
+            <a className="service-title" href="#work" onClick={() => openCategory('graphics')}><span className="hero-initial">G</span><ScrambleText text="RAPHICS" delay={500} /></a>
             <div className="service-subrow">
               <span><ScrambleText text="BRANDING & VISUALS" delay={800} /></span>
               <a className="service-arrow" href="#work" onClick={() => openCategory('graphics')} aria-label="Explore graphic design projects"><ArrowRight size={15} strokeWidth={1.6} /></a>
@@ -218,23 +188,27 @@ export function Portfolio() {
               setHoveredCategory(null);
             }}
           >
-            <a className="service-title" href="#work" onClick={() => openCategory('websites')}><span>W</span><ScrambleText text="EBSITE" delay={650} /></a>
+            <a className="service-title" href="#work" onClick={() => openCategory('websites')}><span className="hero-initial">W</span><ScrambleText text="EBSITE" delay={650} /></a>
             <div className="service-subrow">
               <span><ScrambleText text="UI/UX & WEB DEVELOPMENT" delay={950} /></span>
               <a className="service-arrow" href="#work" onClick={() => openCategory('websites')} aria-label="Explore website projects"><ArrowRight size={15} strokeWidth={1.6} /></a>
             </div>
           </div>
           <HeroScene onReady={handleHeroReady} gazePreset={heroGaze} />
-          <button
-            type="button"
-            className={`hero-chat-bubble ${inHero ? 'is-visible' : 'is-hidden'} ${isWavingBubble ? 'is-waving' : ''}`}
-            aria-live="polite"
-            onClick={() => window.dispatchEvent(new CustomEvent('character:trigger-wave'))}
-          >
-            <Hand size={14} strokeWidth={1.8} className="hero-chat-icon" aria-hidden="true" />
-            <span>{isWavingBubble ? "Hey, I'm Suraj! Hello there" : "Hey, I'm Suraj"}</span>
-          </button>
-          <div className="hero-bottom-left">CREATE <i>•</i> DESIGN <i>•</i> DEVELOP</div>
+          <Portal>
+            <button
+              type="button"
+              className={`hero-chat-bubble ${inHero ? 'is-visible' : 'is-hidden'} ${isWavingBubble ? 'is-waving' : ''}`}
+              aria-live="polite"
+              onClick={() => window.dispatchEvent(new CustomEvent('character:trigger-wave'))}
+            >
+              <Hand size={14} strokeWidth={1.8} className="hero-chat-icon" aria-hidden="true" />
+              <span>{isWavingBubble ? "Hey, I'm Suraj! Hello there" : "Hey, I'm Suraj"}</span>
+            </button>
+          </Portal>
+          <div className="hero-bottom-left">
+            <ScrambleText text="CREATE • DESIGN • DEVELOP" delay={1100} />
+          </div>
           <div className="hero-socials" aria-label="Social links">
             <a href={profile.instagram} target="_blank" rel="noreferrer" aria-label="Instagram"><Instagram size={17} /></a>
             <a href={profile.behance} target="_blank" rel="noreferrer" aria-label="Behance" className="behance-mark">Bē</a>
@@ -243,43 +217,16 @@ export function Portfolio() {
           </div>
         </section>
 
-        <section className="about-section section-paper" id="about" aria-labelledby="about-heading">
-          <div className="paper-orb" aria-hidden="true" />
-          <div className="about-layout">
-            <div className="portrait-column" data-reveal>
-              <div className="portrait-tape tape-a" aria-hidden="true" />
-              <div className="portrait-tape tape-b" aria-hidden="true" />
-              <div className="portrait-card">
-                <div className="portrait-placeholder">
-                  <img className="portrait-photo" src={profile.portrait} alt="Suraj Ganesh" loading="lazy" />
-                </div>
-                <div className="portrait-caption"><span className="handwritten">a face for the work</span></div>
-              </div>
-              <div className="about-doodle handwritten" aria-hidden="true">nice to meet<br />you, properly</div>
-            </div>
-            <div className="about-copy">
-              <h2 id="about-heading" className="about-heading" data-reveal>What’s<br /><span>up<span className="red-dot">?</span></span></h2>
-              <p className="about-intro" data-reveal>{profile.intro}</p>
-              <p className="about-aside handwritten" data-reveal>Curious by nature.<br />Careful with the details.</p>
-              <div className="skills-wrap" data-reveal>
-                <div className="skill-tags" data-stagger>
-                  {skills.map((skill, index) => <span className={`skill-tag skill-${index % 4}`} key={skill}>{skill}</span>)}
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+        <AboutReveal />
 
         <section className="work-section" id="work" aria-label="Selected work">
           <ProjectStack onOpenProject={setSelectedProject} />
         </section>
 
         <AboutAccordion />
-
-        <FooterReveal>
-          <ContactGravity onGazeChange={setHeroGaze} />
-        </FooterReveal>
       </main>
+      <FooterReveal onGazeChange={setHeroGaze} />
+      <CustomCursor />
       <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} />
     </div>
   );

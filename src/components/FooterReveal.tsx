@@ -1,85 +1,114 @@
 'use client';
 
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { useEffect, useRef, type ReactNode } from 'react';
-
-gsap.registerPlugin(ScrollTrigger);
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight } from 'lucide-react';
+import { profile } from '../data/content';
+import { initContactPills } from '../lib/contactPills';
+import { TextScramble } from './core/TextScramble';
+import type { GazeAim } from './RiggedCharacterScene';
 
 type FooterRevealProps = {
-  children: ReactNode;
+  onGazeChange?: (gaze: GazeAim | null) => void;
 };
 
-export function FooterReveal({ children }: FooterRevealProps) {
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const sheetRef = useRef<HTMLDivElement>(null);
-  const nameRef = useRef<HTMLDivElement>(null);
+export function FooterReveal({ onGazeChange }: FooterRevealProps) {
+  const footerRef = useRef<HTMLElement>(null);
+  const fieldRef = useRef<HTMLDivElement>(null);
+  const nameRef = useRef<HTMLHeadingElement>(null);
+  const pillsControllerRef = useRef<{ drop: () => void } | null>(null);
+  const [scrambleTrigger, setScrambleTrigger] = useState(false);
 
   useEffect(() => {
-    const wrap = wrapRef.current;
-    const sheet = sheetRef.current;
+    const field = fieldRef.current;
     const name = nameRef.current;
-    if (!wrap || !sheet || !name) return;
-
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    const context = gsap.context(() => {
-      // Initial goo-morph state: melted blob, blurred and stretched.
-      gsap.set(name, {
-        autoAlpha: 1,
-        yPercent: 60,
-        scaleY: 1.45,
-        scaleX: 0.82,
-        filter: 'blur(18px)',
-        transformOrigin: '50% 100%',
-      });
-
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: wrap,
-          start: 'top top',
-          end: 'bottom bottom',
-          scrub: reducedMotion ? false : 1,
-        },
-      });
-
-      // Hold: let the white contact sheet sit fully in view first.
-      tl.to({}, { duration: 0.35 }, 0);
-
-      // Phase 1: the white sheet lifts up, revealing the black screen beneath.
-      tl.to(sheet, {
-        yPercent: -100,
-        ease: 'power2.inOut',
-        duration: 0.4,
-      }, 0.35);
-
-      // Phase 2: "surajganesh" morphs from a melted blob into crisp glyphs.
-      tl.to(name, {
-        yPercent: 0,
-        scaleY: 1,
-        scaleX: 1,
-        filter: 'blur(0px)',
-        duration: 0.35,
-        ease: 'power4.out',
-      }, 0.72);
-    }, wrap);
-
-    return () => context.revert();
+    if (!field) return;
+    const controller = initContactPills(field, name, { autoDrop: false });
+    pillsControllerRef.current = controller;
+    return () => {
+      controller();
+      pillsControllerRef.current = null;
+    };
   }, []);
 
+  useEffect(() => {
+    let fired = false;
+    const fire = () => {
+      if (fired) return;
+      fired = true;
+      setScrambleTrigger(true);
+      window.requestAnimationFrame(() => pillsControllerRef.current?.drop());
+      onGazeChange?.({ yaw: 0, pitch: -8 });
+    };
+
+    // Footer is fixed behind <main>; pills drop ONLY when the page has scrolled
+    // to the very bottom and <main> has fully uncovered the footer.
+    const checkReveal = () => {
+      const footer = footerRef.current;
+      if (!footer) return;
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const remaining = maxScroll - window.scrollY;
+      // Only trigger at the very end of the page — when main's margin-bottom is
+      // fully uncovered and the footer is revealed at the viewport bottom.
+      if (maxScroll > 0 && remaining <= 8) fire();
+    };
+
+    checkReveal();
+    window.addEventListener('scroll', checkReveal, { passive: true });
+    window.addEventListener('resize', checkReveal);
+    return () => {
+      window.removeEventListener('scroll', checkReveal);
+      window.removeEventListener('resize', checkReveal);
+    };
+  }, [onGazeChange]);
+
+  const links = [
+    { label: 'Email', href: `mailto:${profile.email}`, accent: false, icon: false },
+    { label: 'Instagram', href: profile.instagram, accent: false, icon: false },
+    { label: 'Behance', href: profile.behance, accent: false, icon: false },
+    { label: 'LinkedIn', href: profile.linkedin, accent: false, icon: false },
+    { label: 'GitHub', href: profile.github, accent: false, icon: false },
+    { label: 'Resume', href: profile.resume, accent: true, icon: true },
+  ];
+
   return (
-    <div className="footer-reveal" ref={wrapRef}>
-      {/* Black screen revealed underneath */}
-      <div className="footer-reveal-black" aria-hidden="true">
-        <div className="footer-reveal-name" ref={nameRef}>
-          surajganesh
-        </div>
+    <footer
+      ref={footerRef}
+      className="footer-reveal footer-sticky"
+      id="contact"
+      aria-label="Contact and links"
+      onPointerEnter={() => onGazeChange?.({ yaw: 0, pitch: -8 })}
+      onPointerLeave={() => onGazeChange?.(null)}
+    >
+      <div className="footer-pills-field" ref={fieldRef} data-contact-pills="">
+        {links.map((link) => (
+          <a
+            key={link.label}
+            href={link.href}
+            target={link.href.startsWith('mailto:') ? undefined : '_blank'}
+            rel={link.href.startsWith('mailto:') ? undefined : 'noreferrer'}
+            aria-label={`${link.label} — connect with Suraj`}
+            className={`cg-pill ${link.accent ? 'cg-pill-accent' : ''}`}
+          >
+            <span className="cg-pill-inner">
+              {link.label}
+              {link.icon && <ArrowUpRight size={13} aria-hidden="true" />}
+            </span>
+          </a>
+        ))}
       </div>
 
-      {/* White sheet that lifts away on scroll */}
-      <div className="footer-reveal-sheet" ref={sheetRef}>
-        {children}
+      <div className="footer-name-wrap">
+        <h2
+          ref={nameRef}
+          className="footer-name"
+          aria-label="surajganesh"
+          onMouseEnter={() => setScrambleTrigger((prev) => !prev)}
+        >
+          <TextScramble trigger={scrambleTrigger} as="span">
+            surajganesh
+          </TextScramble>
+        </h2>
       </div>
-    </div>
+    </footer>
   );
 }

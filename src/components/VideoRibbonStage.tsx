@@ -4,7 +4,6 @@ import { ChevronDown, Play, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { Project } from '../data/content';
-import { HoverNameCursor } from './core/Cursor';
 
 type VideoRibbonStageProps = {
   projects: Project[];
@@ -85,14 +84,12 @@ export function VideoRibbonStage({
 }: VideoRibbonStageProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const pillRef = useRef<HTMLDivElement>(null);
   const ruleRef = useRef<HTMLDivElement>(null);
   const seeMoreRef = useRef<HTMLDivElement>(null);
   const activeInViewRef = useRef(activeInView);
   const onOpenRef = useRef(onOpenProject);
   const [fallbackMode, setFallbackMode] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [hoveredProject, setHoveredProject] = useState<Project | null>(null);
 
   activeInViewRef.current = activeInView;
   onOpenRef.current = onOpenProject;
@@ -379,24 +376,19 @@ export function VideoRibbonStage({
     const onPointerMove = (e: PointerEvent) => {
       const hit = hitTestGrid(e.clientX, e.clientY);
       hoveredIndex = hit ? hit.i : -1;
-      setHoveredProject(hit ? hit.project : null);
-      stage.style.cursor = hit ? 'pointer' : '';
-      const pill = pillRef.current;
-      if (pill) {
-        pill.style.opacity = hit ? '1' : '0';
-        if (hit) {
-          pill.textContent = hit.project.title;
-          const rect = stage.getBoundingClientRect();
-          pill.style.transform = `translate3d(${e.clientX - rect.left + 16}px, ${e.clientY - rect.top + 16}px, 0)`;
-        }
+      if (hit) {
+        document.body.dataset.cursorLabel = hit.project.title;
+        document.body.dataset.cursorTone = 'red';
+      } else {
+        delete document.body.dataset.cursorLabel;
+        delete document.body.dataset.cursorTone;
       }
     };
 
     const onPointerLeave = () => {
       hoveredIndex = -1;
-      setHoveredProject(null);
-      stage.style.cursor = '';
-      if (pillRef.current) pillRef.current.style.opacity = '0';
+      delete document.body.dataset.cursorLabel;
+      delete document.body.dataset.cursorTone;
     };
 
     const onStageClick = (e: MouseEvent) => {
@@ -476,6 +468,8 @@ export function VideoRibbonStage({
       stage.removeEventListener('pointermove', onPointerMove);
       stage.removeEventListener('pointerleave', onPointerLeave);
       stage.removeEventListener('click', onStageClick);
+      delete document.body.dataset.cursorLabel;
+      delete document.body.dataset.cursorTone;
       cards.forEach((c) => {
         c.video.pause();
         c.video.removeAttribute('src');
@@ -490,13 +484,11 @@ export function VideoRibbonStage({
   }, [ribbonProjects]);
 
   return (
-    <div className="video-ribbon-stage" ref={stageRef} data-cursor-parent>
-      {hoveredProject && <HoverNameCursor label={hoveredProject.title} color="#c40002" />}
+    <div className="video-ribbon-stage" ref={stageRef}>
       {!fallbackMode ? (
         <>
           <div className="video-ribbon-rule" ref={ruleRef} aria-hidden="true" />
           <canvas className="video-ribbon-canvas" ref={canvasRef} />
-          <div className="video-ribbon-pill" ref={pillRef} aria-hidden="true" />
 
           {/* Accessible keyboard / fallback quick-select row */}
           <div className="sr-only">
@@ -529,8 +521,14 @@ export function VideoRibbonStage({
               type="button"
               key={project.id}
               onClick={() => onOpenProject(project)}
-              onMouseEnter={() => setHoveredProject(project)}
-              onMouseLeave={() => setHoveredProject(null)}
+              onMouseEnter={() => {
+                document.body.dataset.cursorLabel = project.title;
+                document.body.dataset.cursorTone = 'red';
+              }}
+              onMouseLeave={() => {
+                delete document.body.dataset.cursorLabel;
+                delete document.body.dataset.cursorTone;
+              }}
             >
               <img src={project.cover} alt={project.alt} loading="lazy" />
               <span className="video-fallback-play"><Play size={13} fill="currentColor" /></span>

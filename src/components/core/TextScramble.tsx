@@ -31,12 +31,11 @@ export function TextScramble({
   const queueRef = useRef<Array<{ from: string; to: string; start: number; end: number; char: string }>>([]);
   const rafRef = useRef<number | null>(null);
   const timeoutRef = useRef<number | null>(null);
-  const mountedRef = useRef(false);
   const displayRef = useRef(children);
   displayRef.current = display;
 
   const scramble = (newText: string) => {
-    const oldText = displayRef.current.replace(/<[^>]*>/g, '');
+    const oldText = displayRef.current.replace(/<[^>]*>/g, '') || newText;
     const length = Math.max(oldText.length, newText.length);
     const queue = [];
     for (let i = 0; i < length; i += 1) {
@@ -77,18 +76,16 @@ export function TextScramble({
   };
 
   useEffect(() => {
-    if (playOnMount && !mountedRef.current) {
-      mountedRef.current = true;
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (reduced) return;
-      timeoutRef.current = window.setTimeout(() => scramble(children), delay);
-    }
+    if (!playOnMount) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return;
+    timeoutRef.current = window.setTimeout(() => scramble(children), delay);
     return () => {
       if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playOnMount]);
+  }, [playOnMount, delay]);
 
   useEffect(() => {
     if (trigger) scramble(children);

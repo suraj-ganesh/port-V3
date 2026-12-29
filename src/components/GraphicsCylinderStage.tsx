@@ -1,17 +1,9 @@
-'use client';
+﻿'use client';
 
 import { ChevronDown, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Project } from '../data/content';
-import { HoverNameCursor } from './core/Cursor';
-import {
-  MorphingDialog,
-  MorphingDialogClose,
-  MorphingDialogContainer,
-  MorphingDialogContent,
-  MorphingDialogImage,
-  MorphingDialogTrigger,
-} from './core/MorphingDialog';
+import { Portal } from './core/Portal';
 
 type GraphicsCylinderStageProps = {
   projects: Project[];
@@ -20,219 +12,308 @@ type GraphicsCylinderStageProps = {
   onOpenProject: (project: Project) => void;
 };
 
-const CYLINDER_COUNT = 10;
+type Slot = {
+  x: number;
+  y: number;
+  w: number;
+  ratio: number;
+  z: number;
+  rot: number;
+};
+
+type ActiveState = {
+  project: Project;
+  index: number;
+  from: { left: number; top: number; width: number; height: number };
+  to: { left: number; top: number; width: number; height: number };
+  aspect: number;
+};
+
+const SLOTS: Slot[] = [
+  { x: 16, y: 26, w: 176, ratio: 4 / 5, z: 2, rot: -8 },
+  { x: 28, y: 58, w: 168, ratio: 4 / 5, z: 5, rot: 7 },
+  { x: 38, y: 30, w: 190, ratio: 4 / 5, z: 7, rot: -3 },
+  { x: 49, y: 66, w: 166, ratio: 4 / 5, z: 6, rot: 10 },
+  { x: 56, y: 28, w: 178, ratio: 4 / 5, z: 4, rot: 4 },
+  { x: 66, y: 56, w: 194, ratio: 4 / 5, z: 8, rot: -6 },
+  { x: 78, y: 28, w: 170, ratio: 4 / 5, z: 3, rot: 8 },
+  { x: 84, y: 62, w: 176, ratio: 4 / 5, z: 6, rot: -5 },
+  { x: 12, y: 72, w: 152, ratio: 4 / 5, z: 1, rot: -13 },
+  { x: 44, y: 16, w: 154, ratio: 4 / 5, z: 1, rot: 11 },
+  { x: 70, y: 78, w: 156, ratio: 4 / 5, z: 2, rot: 5 },
+  { x: 90, y: 44, w: 152, ratio: 4 / 5, z: 2, rot: -10 },
+];
+
+const slotForIndex = (index: number): Slot => {
+  if (index < SLOTS.length) return SLOTS[index];
+  const col = index % 6;
+  const row = Math.floor(index / 6);
+  return {
+    x: 14 + col * 14,
+    y: 28 + row * 28,
+    w: 160,
+    ratio: 4 / 5,
+    z: (index % 5) + 1,
+    rot: ((index * 7) % 21) - 10,
+  };
+};
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+const computeTarget = (aspect: number) => {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const mobile = vw < 860;
+  const pad = mobile ? 16 : 28;
+  const gap = mobile ? 18 : 36;
+  const infoW = mobile ? 0 : clamp(vw * 0.26, 260, 380);
+
+  const maxW = mobile ? vw - pad * 2 : vw - pad * 2 - infoW - gap;
+  const maxH = mobile ? vh * 0.62 : vh - pad * 2;
+
+  let width = maxW;
+  let height = width / aspect;
+  if (height > maxH) {
+    height = maxH;
+    width = height * aspect;
+  }
+  if (width > maxW) {
+    width = maxW;
+    height = width / aspect;
+  }
+
+  const totalW = mobile ? width : width + gap + infoW;
+  const left = mobile ? (vw - width) / 2 : (vw - totalW) / 2;
+  const top = mobile ? pad + Math.max(0, (maxH - height) / 2) : (vh - height) / 2;
+
+  return {
+    image: { left, top, width, height },
+    info: mobile
+      ? { left: pad, top: top + height + gap, width: vw - pad * 2 }
+      : { left: left + width + gap, top, width: infoW, height },
+  };
+};
 
 export function GraphicsCylinderStage({
   projects,
-  progressRef,
-  activeInView,
   onOpenProject,
 }: GraphicsCylinderStageProps) {
-  const stageRef = useRef<HTMLDivElement>(null);
-  const ringRef = useRef<HTMLDivElement>(null);
-  const cardRefs = useRef<Array<HTMLDivElement | null>>([]);
-  const activeInViewRef = useRef(activeInView);
-  activeInViewRef.current = activeInView;
+  const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const imgRefs = useRef<Array<HTMLImageElement | null>>([]);
+  const closeTimerRef = useRef<number | null>(null);
 
-  const [variant, setVariant] = useState<'concave' | 'convex'>('concave');
-  const variantRef = useRef(variant);
-  variantRef.current = variant;
-
+  const [active, setActive] = useState<ActiveState | null>(null);
+  const [phase, setPhase] = useState<'idle' | 'enter' | 'open' | 'leave'>('idle');
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
-  const [hoveredProject, setHoveredProject] = useState<Project | null>(null);
 
-  const carouselItems = useMemo(() => projects.slice(0, CYLINDER_COUNT), [projects]);
+  const pileProjects = useMemo(() => projects.slice(0, 12), [projects]);
 
-  const dragOffset = useRef(0);
-  const currentRotation = useRef(0);
-  const dragging = useRef(false);
-  const startX = useRef(0);
-  const startOffset = useRef(0);
-  const movedDist = useRef(0);
+  const clearCloseTimer = () => {
+    if (closeTimerRef.current) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  };
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setExpanded(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+  const resetRepulsion = useCallback(() => {
+    itemRefs.current.forEach((el) => {
+      if (!el) return;
+      el.style.setProperty('--push-x', '0px');
+      el.style.setProperty('--push-y', '0px');
+    });
   }, []);
 
-  useEffect(() => {
-    const stage = stageRef.current;
-    const ring = ringRef.current;
-    if (!stage || !ring) return;
+  const applyRepulsion = useCallback((hoveredIndex: number) => {
+    const hovered = itemRefs.current[hoveredIndex];
+    if (!hovered) return;
+    const hoveredRect = hovered.getBoundingClientRect();
+    const hx = hoveredRect.left + hoveredRect.width / 2;
+    const hy = hoveredRect.top + hoveredRect.height / 2;
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const count = carouselItems.length;
-    const stepDeg = 360 / Math.max(count, 1);
-
-    let raf = 0;
-    let dead = false;
-
-    const tick = () => {
-      if (dead) return;
-      if (activeInViewRef.current || Math.abs(currentRotation.current - (progressRef.current * 300 + dragOffset.current)) > 0.05) {
-        const scrollDeg = progressRef.current * 300;
-        const targetDeg = scrollDeg + dragOffset.current;
-        if (reducedMotion) {
-          currentRotation.current = targetDeg;
-        } else {
-          currentRotation.current += (targetDeg - currentRotation.current) * 0.11;
-        }
-
-        const isMobile = window.innerWidth < 720;
-        const itemWidth = isMobile ? 168 : 228;
-        const radius = Math.round((itemWidth / 2) / Math.tan(Math.PI / Math.max(count, 3)) + (isMobile ? 28 : 54));
-        const isConcave = variantRef.current === 'concave';
-
-        ring.style.transform = isConcave
-          ? `translateZ(${Math.round(radius * 0.68)}px)`
-          : `translateZ(${-radius}px)`;
-
-        cardRefs.current.forEach((card, index) => {
-          if (!card) return;
-          const baseAngle = index * stepDeg;
-          const worldAngle = baseAngle + currentRotation.current;
-          const rad = (worldAngle * Math.PI) / 180;
-          const cos = Math.cos(rad);
-
-          if (isConcave) {
-            card.style.transform = `rotateY(${-worldAngle}deg) translateZ(${-radius}px)`;
-            const visibility = Math.max(0, Math.min(1, (cos + 0.15) / 0.65));
-            card.style.opacity = String(visibility);
-            card.style.pointerEvents = visibility > 0.25 ? 'auto' : 'none';
-            card.style.zIndex = String(Math.round((1 - cos) * 100));
-          } else {
-            card.style.transform = `rotateY(${worldAngle}deg) translateZ(${radius}px)`;
-            const visibility = Math.max(0.08, Math.min(1, (cos + 0.45) / 1.1));
-            card.style.opacity = String(visibility);
-            card.style.pointerEvents = cos > -0.2 ? 'auto' : 'none';
-            card.style.zIndex = String(Math.round((cos + 1) * 100));
-          }
-        });
+    itemRefs.current.forEach((el, index) => {
+      if (!el) return;
+      if (index === hoveredIndex) {
+        el.style.setProperty('--push-x', '0px');
+        el.style.setProperty('--push-y', '0px');
+        return;
       }
+      const rect = el.getBoundingClientRect();
+      const px = rect.left + rect.width / 2;
+      const py = rect.top + rect.height / 2;
+      const dx = px - hx;
+      const dy = py - hy;
+      const dist = Math.hypot(dx, dy) || 1;
+      const maxRadius = 380;
+      if (dist < maxRadius) {
+        const force = (1 - dist / maxRadius) * 26;
+        el.style.setProperty('--push-x', `${((dx / dist) * force).toFixed(2)}px`);
+        el.style.setProperty('--push-y', `${((dy / dist) * force).toFixed(2)}px`);
+      } else {
+        el.style.setProperty('--push-x', '0px');
+        el.style.setProperty('--push-y', '0px');
+      }
+    });
+  }, []);
 
-      raf = requestAnimationFrame(tick);
+  const openPoster = (project: Project, index: number) => {
+    if (phase === 'leave') {
+      clearCloseTimer();
+    }
+    const sourceEl = itemRefs.current[index];
+    const imgEl = imgRefs.current[index];
+    if (!sourceEl) return;
+
+    const rect = sourceEl.getBoundingClientRect();
+    const naturalW = imgEl?.naturalWidth || 4;
+    const naturalH = imgEl?.naturalHeight || 5;
+    const aspect = naturalW / naturalH || 4 / 5;
+    const target = computeTarget(aspect);
+
+    setHoveredId(null);
+    resetRepulsion();
+    setActive({
+      project,
+      index,
+      from: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+      to: target.image,
+      aspect,
+    });
+    setPhase('enter');
+
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        setPhase('open');
+      });
+    });
+  };
+
+  const closePoster = useCallback(() => {
+    if (!active || phase === 'leave') return;
+    // refresh source rect in case layout shifted
+    const sourceEl = itemRefs.current[active.index];
+    if (sourceEl) {
+      const rect = sourceEl.getBoundingClientRect();
+      setActive((prev) => (prev ? {
+        ...prev,
+        from: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+      } : prev));
+    }
+    setPhase('leave');
+    clearCloseTimer();
+    closeTimerRef.current = window.setTimeout(() => {
+      setActive(null);
+      setPhase('idle');
+      closeTimerRef.current = null;
+    }, 520);
+  }, [active, phase]);
+
+  useEffect(() => {
+    if (!active) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closePoster();
     };
-
-    raf = requestAnimationFrame(tick);
+    const onResize = () => {
+      // keep open poster fitted on resize
+      setActive((prev) => {
+        if (!prev) return prev;
+        return { ...prev, to: computeTarget(prev.aspect).image };
+      });
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('resize', onResize);
     return () => {
-      dead = true;
-      cancelAnimationFrame(raf);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', onResize);
     };
-  }, [carouselItems.length, progressRef]);
+  }, [active, closePoster]);
 
-  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    const target = event.target as HTMLElement | null;
-    if (target?.closest('.cylinder-tabs, .project-more, .chapter-drawer, .morphing-container')) return;
-    dragging.current = true;
-    startX.current = event.clientX;
-    startOffset.current = dragOffset.current;
-    movedDist.current = 0;
-  };
+  useEffect(() => () => clearCloseTimer(), []);
 
-  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragging.current) return;
-    const dx = event.clientX - startX.current;
-    movedDist.current = Math.max(movedDist.current, Math.abs(dx));
-    const dir = variant === 'concave' ? -0.28 : 0.28;
-    dragOffset.current = startOffset.current + dx * dir;
-  };
+  useEffect(() => {
+    if (!active) return;
+    const prev = document.body.style.overflow;
+    // don't lock scroll fully; but avoid awkward jump? we'll leave as-is
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [active]);
 
-  const onPointerUp = () => {
-    dragging.current = false;
-  };
-
-  const onWheel = (event: React.WheelEvent<HTMLDivElement>) => {
-    if (Math.abs(event.deltaX) > Math.abs(event.deltaY) && Math.abs(event.deltaX) > 2) {
-      dragOffset.current += (variant === 'concave' ? -1 : 1) * event.deltaX * 0.14;
-    }
-  };
-
-  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    const step = 360 / Math.max(carouselItems.length, 1);
-    if (event.key === 'ArrowRight') {
-      event.preventDefault();
-      dragOffset.current += variant === 'concave' ? step : -step;
-    } else if (event.key === 'ArrowLeft') {
-      event.preventDefault();
-      dragOffset.current += variant === 'concave' ? -step : step;
-    }
-  };
+  const activeTarget = active ? computeTarget(active.aspect) : null;
+  const activeRect = active ? (phase === 'open' ? active.to : active.from) : null;
+  const showOverlay = !!active;
 
   return (
-    <div
-      className="graphics-cylinder-stage"
-      ref={stageRef}
-      tabIndex={0}
-      role="region"
-      aria-label="Graphics 3D cylinder carousel. Drag, scroll horizontally, or use arrow keys to roll."
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
-      onWheel={onWheel}
-      onKeyDown={onKeyDown}
-    >
-      <div className="cylinder-tabs" role="tablist" aria-label="Cylinder projection">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={variant === 'concave'}
-          className={`cylinder-tab ${variant === 'concave' ? 'is-active' : ''}`}
-          onClick={() => setVariant('concave')}
-        >
-          Concave
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={variant === 'convex'}
-          className={`cylinder-tab ${variant === 'convex' ? 'is-active' : ''}`}
-          onClick={() => setVariant('convex')}
-        >
-          Convex
-        </button>
+    <div className="graphics-pile-stage">
+      <div className="graphics-pile-topline">
+        <p className="graphics-pile-hint">
+          A scattered archive of posters <span aria-hidden="true">—</span> hover to peek, click to open.
+        </p>
       </div>
 
-      <div className={`cylinder-viewport is-${variant}`} data-cursor-parent>
-        {hoveredProject && <HoverNameCursor label={hoveredProject.title} color="#c40002" />}
-        <div className="cylinder-ring" ref={ringRef}>
-          {carouselItems.map((project, index) => (
-            <div
+      <div className={`graphics-pile-canvas ${hoveredId ? 'has-hover' : ''} ${active ? 'has-active' : ''}`}>
+        {pileProjects.map((project, index) => {
+          const slot = slotForIndex(index);
+          const isActive = active?.project.id === project.id;
+          const isHovered = hoveredId === project.id;
+          return (
+            <button
               key={project.id}
-              className="cylinder-card"
-              ref={(node) => { cardRefs.current[index] = node; }}
-              onMouseEnter={() => setHoveredProject(project)}
-              onMouseLeave={() => setHoveredProject(null)}
+              ref={(node) => { itemRefs.current[index] = node; }}
+              type="button"
+              className={`graphics-poster ${isActive ? 'is-active-source' : ''} ${isHovered ? 'is-hovered' : ''}`}
+              style={{
+                '--x': `${slot.x}%`,
+                '--y': `${slot.y}%`,
+                '--w': `${slot.w}px`,
+                '--ratio': `${slot.ratio}`,
+                '--z': slot.z,
+                '--rot': `${slot.rot}deg`,
+              } as React.CSSProperties}
+              aria-label={`Open poster: ${project.title}`}
+              aria-pressed={isActive}
+              onMouseEnter={() => {
+                if (active) return;
+                setHoveredId(project.id);
+                applyRepulsion(index);
+              }}
+              onMouseLeave={() => {
+                setHoveredId((current) => (current === project.id ? null : current));
+                resetRepulsion();
+              }}
+              onFocus={() => {
+                if (active) return;
+                setHoveredId(project.id);
+              }}
+              onBlur={() => setHoveredId((current) => (current === project.id ? null : current))}
+              onClick={() => {
+                if (active?.project.id === project.id) {
+                  closePoster();
+                  return;
+                }
+                openPoster(project, index);
+              }}
             >
-              <MorphingDialog transition={{ duration: 0.3, ease: 'easeInOut' }}>
-                <MorphingDialogTrigger className="cylinder-card-trigger">
-                  <img src={project.cover} alt={project.alt} loading="lazy" draggable={false} />
-                </MorphingDialogTrigger>
-                <MorphingDialogContainer>
-                  <MorphingDialogContent className="relative">
-                    <MorphingDialogImage
-                      src={project.cover}
-                      alt={project.alt}
-                      className="morphing-dialog-image"
-                    />
-                    <div className="morphing-dialog-caption">
-                      <strong>{project.title}</strong>
-                      <span>{project.discipline} · {project.year}</span>
-                    </div>
-                  </MorphingDialogContent>
-                  <MorphingDialogClose />
-                </MorphingDialogContainer>
-              </MorphingDialog>
-            </div>
-          ))}
-        </div>
+              <span className="graphics-poster-frame">
+                <img
+                  ref={(node) => { imgRefs.current[index] = node; }}
+                  src={project.cover}
+                  alt={project.alt}
+                  loading="lazy"
+                  draggable={false}
+                />
+              </span>
+              <span className="graphics-poster-meta" aria-hidden="true">
+                <span className="graphics-poster-index">{String(index + 1).padStart(2, '0')}</span>
+                <span className="graphics-poster-title">{project.title}</span>
+              </span>
+            </button>
+          );
+        })}
       </div>
 
-      <div className="cylinder-footer">
-        <span className="cylinder-hint">Drag to roll · Click a poster to expand</span>
+      <div className="graphics-pile-footer">
+        <span className="graphics-pile-count">{pileProjects.length} posters on the table</span>
         <button
           className="project-more graphics-see-more"
           type="button"
@@ -243,6 +324,51 @@ export function GraphicsCylinderStage({
           <ChevronDown size={15} aria-hidden="true" />
         </button>
       </div>
+
+      {showOverlay && active && activeRect && activeTarget && (
+        <Portal>
+        <div className={`graphics-lightbox ${phase === 'open' ? 'is-open' : ''} ${phase === 'leave' ? 'is-leaving' : ''}`} aria-hidden={false}>
+          <button
+            type="button"
+            className="graphics-lightbox-backdrop"
+            aria-label="Close poster preview"
+            onClick={closePoster}
+          />
+          <img
+            className="graphics-lightbox-image"
+            src={active.project.cover}
+            alt={active.project.alt}
+            draggable={false}
+            style={{
+              left: `${activeRect.left}px`,
+              top: `${activeRect.top}px`,
+              width: `${activeRect.width}px`,
+              height: `${activeRect.height}px`,
+            }}
+            onClick={closePoster}
+          />
+          <aside
+            className="graphics-lightbox-info"
+            style={{
+              left: `${activeTarget.info.left}px`,
+              top: `${activeTarget.info.top}px`,
+              width: `${activeTarget.info.width}px`,
+            }}
+            aria-live="polite"
+          >
+            <p className="graphics-poster-info-kicker">{active.project.discipline} / {active.project.year}</p>
+            <h4>{active.project.title}</h4>
+            <p className="graphics-poster-info-desc">{active.project.description}</p>
+            <div className="graphics-lightbox-actions">
+              <button type="button" className="graphics-poster-close" onClick={closePoster}>
+                Close <X size={14} aria-hidden="true" />
+              </button>
+              <span className="graphics-lightbox-counter">{String(active.index + 1).padStart(2, '0')} / {String(pileProjects.length).padStart(2, '0')}</span>
+            </div>
+          </aside>
+        </div>
+        </Portal>
+      )}
 
       {expanded && (
         <div className="chapter-drawer chapter-drawer-graphics" role="dialog" aria-label="All graphic design posters">

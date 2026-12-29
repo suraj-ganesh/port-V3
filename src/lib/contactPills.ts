@@ -1,4 +1,4 @@
-export type Cleanup = () => void;
+﻿export type Cleanup = () => void;
 
 interface PillBody {
   el: HTMLElement;
@@ -30,8 +30,8 @@ interface PillBody {
 }
 
 const TILTS = [-16, -7, 5, 13, 19, -11, 8];
-const GRAVITY = 920;
-const MAX_FALL = 980;
+const GRAVITY = 1500;
+const MAX_FALL = 1500;
 const STEP_DT = 1 / 60;
 const SUBSTEPS = 3;
 
@@ -78,9 +78,19 @@ function measureLetters(nameEl: HTMLElement): Metrics['letters'] {
   return boxes;
 }
 
-export function initContactPills(field: HTMLElement, nameEl: HTMLElement | null): Cleanup {
-  const pills = Array.from(field.querySelectorAll<HTMLElement>(':scope > .cg-pill'));
-  if (!pills.length) return () => undefined;
+export type ContactPillsOptions = {
+  autoDrop?: boolean;
+};
+
+export function initContactPills(
+  field: HTMLElement,
+  nameEl: HTMLElement | null,
+  options?: ContactPillsOptions,
+): Cleanup & { drop: () => void } {
+  const pills = Array.from(field.querySelectorAll<HTMLElement>('.cg-pill'));
+  if (!pills.length) {
+    return Object.assign(() => undefined, { drop: () => undefined });
+  }
 
   const bodies: PillBody[] = pills.map((el, i) => ({
     el,
@@ -225,23 +235,22 @@ export function initContactPills(field: HTMLElement, nameEl: HTMLElement | null)
   };
 
   const spawn = (b: PillBody, i: number, t0: number) => {
-    const scatter = metrics.fieldW < 640 ? 20 : 140;
+    const scatter = metrics.fieldW < 640 ? 20 : 120;
     b.x = Math.min(
       Math.max(b.restX + rand(-scatter, scatter), 0),
       Math.max(0, metrics.fieldW - b.w),
     );
-    // Spawn strictly inside the top of the CTA compartment so pills flow in slow motion within it
-    b.y = rand(4, 34);
-    b.vx = rand(-70, 70);
-    b.vy = rand(10, 45);
-    b.angle = b.tilt + (i % 2 === 0 ? rand(24, 65) : -rand(24, 65));
-    b.va = rand(-1.8, 1.8);
-    b.e = rand(0.28, 0.36);
+    b.y = -b.h - 80 - i * 60 - rand(0, 100);
+    b.vx = rand(-35, 35);
+    b.vy = rand(0, 60);
+    b.angle = b.tilt + (i % 2 === 0 ? rand(18, 48) : -rand(18, 48));
+    b.va = rand(-1.2, 1.2);
+    b.e = rand(0.28, 0.38);
     b.bounces = 0;
     b.settling = false;
     b.awake = true;
-    b.startAt = t0 + 180 + i * 140 + rand(0, 180);
-    b.el.style.opacity = '0';
+    b.startAt = t0 + 30 + i * 75 + rand(0, 60);
+    b.el.style.opacity = '1';
     paint(b);
   };
 
@@ -281,7 +290,7 @@ export function initContactPills(field: HTMLElement, nameEl: HTMLElement | null)
       b.vx *= 0.82;
       b.va = b.va * 0.35 + (Math.random() - 0.5) * 1.4;
       b.bounces += 1;
-      if (b.bounces >= 3 && Math.abs(b.vy) < 220) {
+      if (b.bounces >= 2 && Math.abs(b.vy) < 260) {
         b.vy = 0;
         b.settling = true;
       }
@@ -596,25 +605,38 @@ export function initContactPills(field: HTMLElement, nameEl: HTMLElement | null)
   });
 
   const startDrop = () => {
-    if (hasDropped || dead) return;
-    hasDropped = true;
+    if (dead) return;
     field.setAttribute('data-pills-js', '1');
     layout();
+    // If layout isn't ready yet (hidden/zero size), retry shortly.
+    if (metrics.fieldW < 40 || metrics.fieldH < 40) {
+      window.setTimeout(() => {
+        if (!dead) startDrop();
+      }, 80);
+      return;
+    }
+    hasDropped = true;
     const t0 = performance.now();
     bodies.forEach((b, i) => spawn(b, i, t0));
     kick();
   };
 
-  const observer = new IntersectionObserver(
-    (entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        startDrop();
-        observer.disconnect();
-      }
-    },
-    { threshold: 0.2 },
-  );
-  observer.observe(field);
+  const onDropCustom = () => startDrop();
+  field.addEventListener('contact-pills:drop', onDropCustom);
+
+  let observer: IntersectionObserver | null = null;
+  if (options?.autoDrop !== false) {
+    observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          startDrop();
+          observer?.disconnect();
+        }
+      },
+      { threshold: 0.2 },
+    );
+    observer.observe(field);
+  }
 
   let resizeTimer = 0;
   const onResize = () => {
@@ -625,22 +647,28 @@ export function initContactPills(field: HTMLElement, nameEl: HTMLElement | null)
   };
   window.addEventListener('resize', onResize);
 
-  return () => {
-    dead = true;
-    observer.disconnect();
-    if (running) cancelAnimationFrame(raf);
-    window.clearTimeout(resizeTimer);
-    window.removeEventListener('resize', onResize);
-    window.removeEventListener('pointermove', onMove);
-    window.removeEventListener('pointerup', onUp);
-    window.removeEventListener('pointercancel', onUp);
-    field.removeAttribute('data-pills-js');
-    bodies.forEach((b, i) => {
-      b.el.removeEventListener('pointerdown', downs[i]);
-      b.el.removeEventListener('click', clicks[i], true);
-      b.el.style.transform = '';
-      b.el.style.opacity = '';
-      b.el.style.zIndex = '';
-    });
-  };
+  const cleanup: Cleanup & { drop: () => void } = Object.assign(
+    () => {
+      dead = true;
+      observer?.disconnect();
+      field.removeEventListener('contact-pills:drop', onDropCustom);
+      if (running) cancelAnimationFrame(raf);
+      window.clearTimeout(resizeTimer);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      field.removeAttribute('data-pills-js');
+      bodies.forEach((b, i) => {
+        b.el.removeEventListener('pointerdown', downs[i]);
+        b.el.removeEventListener('click', clicks[i], true);
+        b.el.style.transform = '';
+        b.el.style.opacity = '';
+        b.el.style.zIndex = '';
+      });
+    },
+    { drop: startDrop },
+  );
+
+  return cleanup;
 }
