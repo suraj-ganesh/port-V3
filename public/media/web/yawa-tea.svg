@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 640" width="1024" height="640">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#F7F6F3"/>
+      <stop offset="100%" style="stop-color:#EAE8E3"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="640" fill="url(#bg)"/>
+  <circle cx="512" cy="280" r="80" fill="#FDEBEC" opacity="0.3"/>
+  <circle cx="512" cy="280" r="50" fill="#FDEBEC" opacity="0.5"/>
+  <path d="M512 230 Q480 250 480 280 Q480 310 512 330 Q544 310 544 280 Q544 250 512 230" fill="#9F2F2D" opacity="0.6"/>
+  <ellipse cx="512" cy="260" rx="15" ry="8" fill="#9F2F2D"/>
+  <text x="512" y="420" font-family="system-ui, sans-serif" font-size="32" font-weight="600" fill="#111111" text-anchor="middle">YAWA TEA</text>
+  <text x="512" y="460" font-family="system-ui, sans-serif" font-size="16" fill="#787774" text-anchor="middle">Private Project Placeholder</text>
+  <rect x="312" y="500" width="400" height="4" rx="2" fill="#EAEAEA"/>
+  <rect x="312" y="500" width="120" height="4" rx="2" fill="#FDEBEC"/>
+</svg>

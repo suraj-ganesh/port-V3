@@ -422,10 +422,9 @@ body{background:#fff}
 .work-chapter-header h3{margin:0;font-size:clamp(28px,3.2vw,46px);font-weight:600;letter-spacing:-.03em;line-height:.95}
 .work-chapter-kicker{margin:0 0 8px;font:600 10px/1 var(--ui-font);letter-spacing:.14em;text-transform:uppercase;opacity:.72}
 
-/* Chapter 01: Video 3D ribbon -> 4x2 grid + See More */
-.video-ribbon-stage{position:relative;flex:1 1 auto;min-height:0;width:100%;margin-top:8px}
-.video-ribbon-canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
-.video-ribbon-rule{position:absolute;z-index:3;right:4%;left:4%;top:48%;height:1px;background:rgba(246,244,239,.14);transform:scaleX(0);transform-origin:left;pointer-events:none}
+/* Chapter 01: Video Liquid Glass Carousel */
+.video-glass-carousel{position:relative;flex:1 1 auto;min-height:0;width:100%;margin-top:8px}
+.video-glass-canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
 
 .video-see-more-wrap{position:absolute;z-index:10;left:50%;bottom:8px;transform:translateX(-50%);opacity:0;pointer-events:none;display:flex;justify-content:center}
 .video-see-more-wrap.is-static{position:static;transform:none;opacity:1;pointer-events:auto;grid-column:1/-1;padding-top:10px}
@@ -434,6 +433,47 @@ body{background:#fff}
 .video-fallback-card img{width:100%;height:100%;object-fit:cover;display:block}
 .video-fallback-card span:first-of-type{position:absolute;right:8px;bottom:8px;left:8px;font:600 11px/1.2 var(--ui-font);text-shadow:0 2px 8px rgba(0,0,0,.8)}
 .video-fallback-play{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.5)}
+
+.video-see-more-wrap{position:absolute;z-index:10;left:50%;bottom:8px;transform:translateX(-50%);opacity:0;pointer-events:none;display:flex;justify-content:center}
+.video-see-more-wrap.is-static{position:static;transform:none;opacity:1;pointer-events:auto;grid-column:1/-1;padding-top:10px}
+.video-fallback-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;height:100%;align-content:center;padding:12px 0}
+.video-fallback-card{position:relative;overflow:hidden;border:0;border-radius:10px;padding:0;background:#1a1a1a;aspect-ratio:16/10;cursor:pointer;color:#fff;text-align:left}
+.video-fallback-card img{width:100%;height:100%;object-fit:cover;display:block}
+.video-fallback-card span:first-of-type{position:absolute;right:8px;bottom:8px;left:8px;font:600 11px/1.2 var(--ui-font);text-shadow:0 2px 8px rgba(0,0,0,.8)}
+.video-fallback-play{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.5)}
+
+/* Chapter 03: Web Cascading Slider */
+.web-cascading-slider{position:relative;flex:1 1 auto;min-height:0;width:100%;margin-top:8px}
+.cascading-track{display:flex;gap:12px;height:540px;width:100%;align-items:stretch}
+.cascade-slide{position:relative;height:100%;border-radius:16px;overflow:hidden;cursor:pointer;flex-shrink:0;background:#1c1c21;transition:filter .4s ease;border:1px solid rgba(255,255,255,.06)}
+.cascade-slide:hover{filter:brightness(1.1);border-color:rgba(255,255,255,.12)}
+.cascade-slide.is-active{z-index:10}
+.cascade-slide-inner{position:relative;width:100%;height:100%;display:flex;flex-direction:column}
+.cascade-slide img{position:absolute;top:0;left:50%;width:800px;height:100%;object-fit:cover;pointer-events:none;will-change:transform;transition:transform .4s ease}
+.cascade-slide-content{position:absolute;bottom:0;left:0;width:100%;padding:1.75rem;background:linear-gradient(to top,rgba(0,0,0,.85),transparent);display:flex;flex-direction:column;gap:0.5rem;pointer-events:none;z-index:2}
+.slide-number{font-size:.875rem;font-weight:600;opacity:.7;letter-spacing:.05em;text-transform:uppercase;color:#fff}
+.slide-title{font-size:clamp(1.25rem,2.5vw,1.75rem);font-weight:500;white-space:nowrap;opacity:0;transform:translateY(12px);color:#fff;transition:opacity .4s ease,transform .4s ease;line-height:1.1}
+.slide-discipline{font-size:.75rem;font-weight:400;opacity:.55;color:#fff;letter-spacing:.02em;text-transform:uppercase}
+.cascade-slide.is-active .slide-title{opacity:1;transform:translateY(0)}
+.cascade-slide.is-active .slide-discipline{opacity:.8}
+.cascade-slide-expanded{position:absolute;inset:0;padding:1.75rem;background:linear-gradient(to top,rgba(0,0,0,.95),rgba(0,0,0,.7) 60%,transparent);display:flex;flex-direction:column;justify-content:flex-end;gap:1rem;z-index:3;animation:slide-expand-in .35s cubic-bezier(.22,1,.36,1) both}
+.expanded-desc{font-size:clamp(13px,1.5vw,15px);line-height:1.6;color:rgba(255,255,255,.9);max-width:400px}
+.expanded-meta{display:flex;flex-direction:column;gap:0.5rem;max-width:400px}
+.meta-item{display:flex;justify-content:space-between;gap:1rem;min-width:200px}
+.meta-label{font:500 .75rem/1 var(--ui-font);letter-spacing:.08em;text-transform:uppercase;opacity:.6;color:#fff}
+.meta-value{font:500 .875rem/1.2 'Gutica',sans-serif;color:#fff;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.expanded-live-btn{display:inline-flex;align-items:center;gap:8px;width:fit-content;padding:.7rem 1.25rem;border-radius:999px;border:0;background:#fff;color:#111;text-decoration:none;font:600 .75rem/1 var(--ui-font);letter-spacing:.08em;cursor:pointer;transition:transform .2s,background .2s,color .2s,box-shadow .2s;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.expanded-live-btn:hover{background:var(--red);color:#fff;transform:translateY(-2px);box-shadow:0 8px 24px rgba(230,25,25,.4)}
+.cascading-controls{display:flex;align-items:center;justify-content:center;gap:1.5rem;margin-top:1.25rem}
+.cascade-nav-btn{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.15);background:rgba(28,28,33,.9);color:#fff;cursor:pointer;transition:background .2s,border-color .2s,transform .2s;backdrop-filter:blur(8px)}
+.cascade-nav-btn:hover:not(:disabled){background:rgba(44,44,53,.95);border-color:rgba(255,255,255,.25);transform:scale(1.05)}
+.cascade-nav-btn:disabled{opacity:.4;cursor:not-allowed}
+.cascade-indicators{display:flex;gap:8px}
+.cascade-indicator{width:10px;height:10px;border-radius:50%;border:0;background:rgba(255,255,255,.25);cursor:pointer;transition:background .2s,transform .2s,width .3s ease}
+.cascade-indicator:hover{background:rgba(255,255,255,.5);transform:scale(1.2)}
+.cascade-indicator.is-active{background:#fff;width:28px;border-radius:999px}
+@keyframes slide-expand-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:768px){.cascading-track{height:420px;gap:8px}.cascade-slide img{width:500px}.cascade-slide-content{padding:1.25rem}.slide-title{font-size:1.25rem}.expanded-desc{font-size:13px}.expanded-live-btn{padding:.6rem 1rem}.cascade-nav-btn{width:40px;height:40px}}
 
 /* Chapter 02: Graphics 3D Cylinder Carousel (Concave / Convex) + See More */
 .graphics-cylinder-stage{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:14px 0 6px;outline:none}

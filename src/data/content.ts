@@ -377,6 +377,57 @@ export const projects: Project[] = [
 
   // Web Projects
   {
+    id: 'mobatrack',
+    category: 'websites',
+    title: 'Mobatrack',
+    discipline: 'React Native / Expo mobile app',
+    year: '2026',
+    description:
+      'Minimal black & white finance tracker for mobile. Offline-first with AsyncStorage, local AI balance insights, and a clean transaction + goals system. Built as a companion to FinTrack without payment gateway dependencies.',
+    cover: '/media/web/mobatrack.png',
+    alt: 'Mobatrack mobile finance app screenshot',
+    href: 'https://github.com/suraj-ganesh/MobaTrack',
+    label: 'VIEW ON GITHUB',
+  },
+  {
+    id: 'craftkhoj',
+    category: 'websites',
+    title: 'CraftKhoj',
+    discipline: 'Next.js 15 marketplace',
+    year: '2026',
+    description:
+      'A provenance-based marketplace for Nepali heritage crafts. Next.js 15 App Router with Prisma/PostgreSQL, role-guarded workzones (buyer, studio, verifier, admin), trust-score algorithms, and neo-brutalist design system.',
+    cover: '/media/web/craftkhoj.svg',
+    alt: 'CraftKhoj provenance marketplace screenshot',
+    href: 'https://github.com/suraj-ganesh/CraftKhoj',
+    label: 'VIEW ON GITHUB',
+  },
+  {
+    id: 'arch',
+    category: 'websites',
+    title: 'Arch',
+    discipline: 'Next.js 16 e-commerce',
+    year: '2026',
+    description:
+      'Premium footwear e-commerce platform with Supabase Auth/DB, eSewa ePay v2 integration, role-based access (customer/admin), real-time stock, order tracking, and a full admin dashboard for inventory & order management.',
+    cover: '/media/web/arch.svg',
+    alt: 'Arch footwear e-commerce screenshot',
+    href: 'https://github.com/suraj-ganesh/Arch',
+    label: 'VIEW ON GITHUB',
+  },
+  {
+    id: 'yawa-tea',
+    category: 'websites',
+    title: 'Yawa Tea',
+    discipline: 'Private project',
+    year: '2026',
+    description:
+      'A private tea brand e-commerce project. Details confidential — showcasing brand identity, product storytelling, and conversion-focused checkout flow for a specialty tea business.',
+    cover: '/media/web/yawa-tea.svg',
+    alt: 'Yawa Tea placeholder',
+    label: 'PRIVATE PROJECT',
+  },
+  {
     id: 'fintrack',
     category: 'websites',
     title: 'FinTrack',

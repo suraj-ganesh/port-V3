@@ -3,16 +3,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { categoryCopy, projects, type Project, type ProjectCategory } from '../data/content';
 import { GraphicsCylinderStage } from './GraphicsCylinderStage';
-import { VideoRibbonStage } from './VideoRibbonStage';
-import { WebVortexStage } from './WebVortexStage';
+import { VideoGlassCarousel } from './VideoGlassCarousel';
+import { WebCascadingSlider } from './WebCascadingSlider';
 
 type Props = { onOpenProject: (project: Project) => void };
 
 export function ProjectStack({ onOpenProject }: Props) {
   const [depths, setDepths] = useState<Record<ProjectCategory, number>>({
-    video: 0,
+    video: 2,
     graphics: 1,
-    websites: 2,
+    websites: 0,
   });
 
   const grouped = useMemo(() => ({
@@ -78,9 +78,8 @@ export function ProjectStack({ onOpenProject }: Props) {
         <div className="folder-body">
           {renderChapterHeader('video')}
           <h2 className="sr-only" id="video-work-heading">Video projects</h2>
-          <VideoRibbonStage
+          <VideoGlassCarousel
             projects={grouped.video}
-            progressRef={{ current: 1 }}
             activeInView={depths.video === 2}
             onOpenProject={onOpenProject}
           />
@@ -122,7 +121,7 @@ export function ProjectStack({ onOpenProject }: Props) {
         <div className="folder-body">
           {renderChapterHeader('websites')}
           <h2 className="sr-only" id="web-work-heading">Web projects</h2>
-          <WebVortexStage
+          <WebCascadingSlider
             projects={grouped.websites}
             progressRef={{ current: 1 }}
             activeInView={depths.websites === 2}
