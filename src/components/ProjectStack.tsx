@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { categoryCopy, projects, type Project, type ProjectCategory } from '../data/content';
+import { projects, type Project, type ProjectCategory } from '../data/content';
 import { GraphicsCylinderStage } from './GraphicsCylinderStage';
 import { VideoGlassCarousel } from './VideoGlassCarousel';
 import { WebCascadingSlider } from './WebCascadingSlider';
@@ -53,16 +53,6 @@ export function ProjectStack({ onOpenProject }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const renderChapterHeader = (category: ProjectCategory) => {
-    const content = categoryCopy[category];
-    return (
-      <header className="work-chapter-header">
-        <p className="work-chapter-kicker">{content.kicker}</p>
-        <h3>{content.title}</h3>
-      </header>
-    );
-  };
-
   return (
     <div className="folder-stack" id="project-folder-stack">
       <article
@@ -76,7 +66,6 @@ export function ProjectStack({ onOpenProject }: Props) {
           video
         </button>
         <div className="folder-body">
-          {renderChapterHeader('video')}
           <h2 className="sr-only" id="video-work-heading">Video projects</h2>
           <VideoGlassCarousel
             projects={grouped.video}
@@ -97,7 +86,6 @@ export function ProjectStack({ onOpenProject }: Props) {
           graphics
         </button>
         <div className="folder-body">
-          {renderChapterHeader('graphics')}
           <h2 className="sr-only" id="graphics-work-heading">Graphics projects</h2>
           <GraphicsCylinderStage
             projects={grouped.graphics}
@@ -119,7 +107,6 @@ export function ProjectStack({ onOpenProject }: Props) {
           web
         </button>
         <div className="folder-body">
-          {renderChapterHeader('websites')}
           <h2 className="sr-only" id="web-work-heading">Web projects</h2>
           <WebCascadingSlider
             projects={grouped.websites}

@@ -73,7 +73,6 @@ export function WebCascadingSlider({
 
       const slideEl = sliderRef.current?.querySelector(`[data-slide-index="${index}"]`) as HTMLElement;
       const imgEl = slideEl?.querySelector('img') as HTMLImageElement;
-      const titleEl = slideEl?.querySelector('.slide-title') as HTMLElement;
       const contentEl = slideEl?.querySelector('.slide-content') as HTMLElement;
 
       if (slideEl) {
@@ -96,20 +95,9 @@ export function WebCascadingSlider({
         });
       }
 
-      if (titleEl) {
-        gsap.to(titleEl, {
-          opacity: isActive ? 1 : 0,
-          y: isActive ? 0 : 12,
-          duration: immediate ? 0 : reducedMotion ? 0.2 : 0.4,
-          delay: isActive && !immediate ? 0.25 : 0,
-          ease: 'power2.out',
-          overwrite: 'auto',
-        });
-      }
-
       if (contentEl) {
         gsap.to(contentEl, {
-          opacity: isActive ? 1 : 0.6,
+          opacity: 1,
           duration: immediate ? 0 : 0.3,
           ease: 'power2.out',
           overwrite: 'auto',
@@ -165,35 +153,28 @@ export function WebCascadingSlider({
               />
               <div className="cascade-slide-content">
                 <span className="slide-number">{String(index + 1).padStart(2, '0')}</span>
-                <h3 className="slide-title" style={{ opacity: index === activeIndex ? 1 : 0, transform: index === activeIndex ? 'translateY(0)' : 'translateY(12px)' }}>
+                <h3 className="slide-title" style={{ opacity: 1, transform: 'none' }}>
                   {project.title}
                 </h3>
-                <p className="slide-discipline">{project.discipline}</p>
               </div>
               {index === activeIndex && (
-                <div className="cascade-slide-expanded">
-                  <p className="expanded-desc">{project.description}</p>
-                  <div className="expanded-meta">
-                    <div className="meta-item">
-                      <span className="meta-label">Role</span>
-                      <span className="meta-value">{project.discipline}</span>
-                    </div>
-                    <div className="meta-item">
-                      <span className="meta-label">Year</span>
-                      <span className="meta-value">{project.year}</span>
-                    </div>
-                  </div>
-                  {project.href && (
-                    <a
-                      className="expanded-live-btn"
-                      href={project.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      VIEW LIVE SITE <ArrowUpRight size={14} />
-                    </a>
-                  )}
+                <div className="cascade-visit-btn-wrap">
+                  <a
+                    className="expanded-live-btn"
+                    href={project.href || '#'}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => {
+                      if (!project.href) {
+                        e.preventDefault();
+                        onOpenProject(project);
+                      } else {
+                        e.stopPropagation();
+                      }
+                    }}
+                  >
+                    {project.href ? 'VISIT SITE' : 'VIEW PROJECT'} <ArrowUpRight size={14} />
+                  </a>
                 </div>
               )}
             </div>

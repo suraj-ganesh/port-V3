@@ -1,122 +1,345 @@
 'use client';
 
-import { useLayoutEffect, useRef } from 'react';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { profile, skills } from '../data/content';
 
-gsap.registerPlugin(ScrollTrigger);
+const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()_+-=<>?/';
+
+function runScramble(element: HTMLElement, duration = 900) {
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  const nodes: { node: Text; text: string }[] = [];
+
+  while (walker.nextNode()) {
+    const node = walker.currentNode as Text;
+    if (node.textContent && node.textContent.trim()) {
+      nodes.push({ node, text: node.textContent });
+    }
+  }
+
+  const totalChars = nodes.reduce((sum, item) => sum + item.text.length, 0);
+  let frame = 0;
+  const totalFrames = Math.max(1, Math.round(duration / 30));
+
+  const interval = setInterval(() => {
+    frame++;
+    const resolved = Math.floor((frame / totalFrames) * totalChars);
+    let seen = 0;
+
+    nodes.forEach(({ node, text }) => {
+      let output = '';
+      for (let i = 0; i < text.length; i++) {
+        if (text[i] === ' ' || text[i] === '\n') {
+          output += text[i];
+        } else if (seen < resolved) {
+          output += text[i];
+          seen++;
+        } else {
+          output += GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+        }
+      }
+      node.textContent = output;
+    });
+
+    if (frame >= totalFrames) {
+      clearInterval(interval);
+      nodes.forEach(({ node, text }) => {
+        node.textContent = text;
+      });
+    }
+  }, 30);
+}
 
 export function AboutReveal() {
   const sectionRef = useRef<HTMLElement>(null);
+  const animatedRef = useRef(false);
+  const [mounted, setMounted] = useState(false);
 
-  useLayoutEffect(() => {
+  useEffect(() => setMounted(true), []);
+
+  useEffect(() => {
     const section = sectionRef.current;
-    if (!section) return;
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!section || !mounted) return;
 
-    const ctx = gsap.context(() => {
-      const blank = section.querySelector<HTMLElement>('.about-blank');
-      const stage = section.querySelector<HTMLElement>('.about-split-stage');
-      const name = section.querySelector<HTMLElement>('.about-split-name');
-      const left = section.querySelector<HTMLElement>('.about-split-left');
-      const right = section.querySelector<HTMLElement>('.about-split-right');
-      const imageWrap = section.querySelector<HTMLElement>('.about-split-image');
-      const image = section.querySelector<HTMLElement>('.about-split-image img');
-      const portraitTarget = section.querySelector<HTMLElement>('.portrait-placeholder');
-      const realPortrait = section.querySelector<HTMLElement>('.portrait-photo');
-      const copyItems = section.querySelectorAll<HTMLElement>('[data-about-copy]');
+    const stage = document.querySelector<HTMLElement>('.about-split-stage');
+    const centerSlot = document.querySelector<HTMLElement>('.center-slot');
+    const slotImg = document.querySelector<HTMLElement>('.slot-img');
+    const chars = document.querySelectorAll<HTMLElement>('.char');
+    const flyingClone = document.querySelector<HTMLElement>('.flying-portrait-clone');
+    const targetPlaceholder = section.querySelector<HTMLElement>('.portrait-placeholder');
+    const realPortrait = section.querySelector<HTMLElement>('.portrait-photo');
+    const aboutHeading = section.querySelector<HTMLElement>('#about-heading');
+    const aboutIntro = section.querySelector<HTMLElement>('.about-intro');
+    const aboutKicker = section.querySelector<HTMLElement>('.about-kicker');
+    const aboutAside = section.querySelector<HTMLElement>('.about-aside');
+    const aboutLayout = section.querySelector<HTMLElement>('.about-layout-final');
+    const portraitColumn = section.querySelector<HTMLElement>('.portrait-column');
+    const aboutCopy = section.querySelector<HTMLElement>('.about-copy');
 
-      if (!blank || !stage || !name || !left || !right || !imageWrap || !image || !portraitTarget || !realPortrait) return;
+    if (
+      !stage ||
+      !centerSlot ||
+      !slotImg ||
+      !flyingClone ||
+      !targetPlaceholder ||
+      !realPortrait ||
+      !aboutHeading ||
+      !aboutIntro ||
+      !aboutLayout ||
+      !portraitColumn ||
+      !aboutCopy
+    ) {
+      return;
+    }
 
-      gsap.set([realPortrait, ...Array.from(copyItems)], { clearProps: 'opacity,visibility,transform' });
-      gsap.set([blank, stage, name, imageWrap], { autoAlpha: 0 });
-      gsap.set([left, right], { xPercent: 0 });
-      gsap.set(imageWrap, { width: 0, x: 0, y: 0, scale: 1 });
+    const showFinal = () => {
+      stage.style.display = 'none';
+      flyingClone.style.display = 'none';
+      realPortrait.style.opacity = '1';
+      aboutLayout.style.opacity = '1';
+      aboutLayout.style.visibility = 'visible';
+      portraitColumn.style.opacity = '1';
+      aboutCopy.style.opacity = '1';
+      aboutHeading.style.opacity = '1';
+      aboutIntro.style.opacity = '1';
+      if (aboutKicker) aboutKicker.style.opacity = '1';
+      if (aboutAside) aboutAside.style.opacity = '1';
+    };
 
-      if (reduceMotion) return;
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    const splitEase = 'cubic-bezier(0.76, 0, 0.24, 1)';
+    const smoothEase = 'cubic-bezier(0.22, 1, 0.36, 1)';
+    const settleEase = 'cubic-bezier(0.16, 1, 0.3, 1)';
 
-      const placeImage = () => {
-        const target = portraitTarget.getBoundingClientRect();
-        const box = imageWrap.getBoundingClientRect();
-        if (!box.width || !box.height || !target.width) return { dx: 0, dy: 0, scale: 1 };
-        return {
-          dx: target.left + target.width / 2 - (box.left + box.width / 2),
-          dy: target.top + target.height / 2 - (box.top + box.height / 2),
-          scale: target.width / Math.max(box.width, 1),
+    const startAnimation = async () => {
+      if (animatedRef.current) return;
+      animatedRef.current = true;
+
+      try {
+        // Stage 1: Clean blank white viewport + "Suraj" letters rise from mask
+        stage.style.opacity = '1';
+        stage.style.visibility = 'visible';
+
+        chars.forEach((char, index) => {
+          char.animate(
+            [{ transform: 'translateY(135%)' }, { transform: 'translateY(0%)' }],
+            { duration: 900, delay: index * 55, easing: smoothEase, fill: 'forwards' }
+          );
+        });
+
+        await wait(1050);
+
+        // Stage 2: Split "Sur" | "aj" and open center thumbnail slot smoothly
+        const slotWidth = Math.min(Math.max(window.innerWidth * 0.15, 130), 230);
+        const splitOpen = centerSlot.animate(
+          [
+            { width: '0px', marginLeft: '0px', marginRight: '0px' },
+            { width: `${slotWidth}px`, marginLeft: '0.18em', marginRight: '0.18em' },
+          ],
+          { duration: 1000, easing: splitEase, fill: 'forwards' }
+        );
+
+        slotImg.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 550,
+          delay: 220,
+          easing: smoothEase,
+          fill: 'forwards',
+        });
+
+        await splitOpen.finished;
+        await wait(420);
+
+        // Stage 3: Measure exact viewport rects of the center slot & final portrait
+        const slotRect = centerSlot.getBoundingClientRect();
+        const targetRect = targetPlaceholder.getBoundingClientRect();
+
+        const from = {
+          top: `${slotRect.top}px`,
+          left: `${slotRect.left}px`,
+          width: `${slotRect.width}px`,
+          height: `${slotRect.height}px`,
+          borderRadius: '2px',
         };
-      };
+        const to = {
+          top: `${targetRect.top}px`,
+          left: `${targetRect.left}px`,
+          width: `${targetRect.width}px`,
+          height: `${targetRect.height}px`,
+          borderRadius: '0px',
+        };
 
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: section,
-          start: 'top 92%',
-          end: 'top 10%',
-          scrub: 0.6,
-          invalidateOnRefresh: true,
-        },
-        defaults: { ease: 'none' },
-      });
+        // Intermediate frame: image drops downward first, then glides into its slot
+        const mid = {
+          top: `${slotRect.top + (targetRect.top - slotRect.top) * 0.72}px`,
+          left: `${slotRect.left + (targetRect.left - slotRect.left) * 0.38}px`,
+          width: `${slotRect.width + (targetRect.width - slotRect.width) * 0.38}px`,
+          height: `${slotRect.height + (targetRect.height - slotRect.height) * 0.38}px`,
+          borderRadius: '1px',
+        };
 
-      tl.to(blank, { autoAlpha: 1, duration: 0.35 }, 0)
-        .set(stage, { autoAlpha: 1 }, 0)
-        .fromTo(name, { autoAlpha: 0, y: 90, scale: 0.88 }, { autoAlpha: 1, y: 0, scale: 1, duration: 1, ease: 'back.out(1.4)' }, 0.2)
-        .to(left, { xPercent: -62, duration: 1.2, ease: 'expo.inOut' }, 1.4)
-        .to(right, { xPercent: 62, duration: 1.2, ease: 'expo.inOut' }, 1.4)
-        .to(imageWrap, { width: 'clamp(220px, 28vw, 420px)', autoAlpha: 1, duration: 1.2, ease: 'expo.inOut' }, 1.4)
-        .fromTo(image, { scale: 1.18, yPercent: -6 }, { scale: 1, yPercent: 0, duration: 1.2, ease: 'power2.out' }, 1.4)
-        .to(imageWrap, {
-          x: () => placeImage().dx,
-          y: () => placeImage().dy,
-          scale: () => placeImage().scale,
-          duration: 1.2,
-          ease: 'power3.inOut',
-        }, 2.8)
-        .to(name, { autoAlpha: 0, y: -24, duration: 0.5, ease: 'power2.in' }, 2.8)
-        .to([blank, stage, imageWrap], { autoAlpha: 0, duration: 0.7, ease: 'power1.out' }, 4.1);
-    }, section);
+        Object.assign(flyingClone.style, {
+          top: from.top,
+          left: from.left,
+          width: from.width,
+          height: from.height,
+          display: 'block',
+          opacity: '1',
+        });
 
-    return () => ctx.revert();
-  }, []);
+        // Drop the wordmark letters out of view smoothly
+        chars.forEach((char, index) => {
+          char.animate(
+            [{ transform: 'translateY(0%)' }, { transform: 'translateY(135%)' }],
+            { duration: 680, delay: index * 28, easing: splitEase, fill: 'forwards' }
+          );
+        });
+
+        // Reveal final layout behind the flying portrait
+        aboutLayout.style.opacity = '1';
+        aboutLayout.style.visibility = 'visible';
+        portraitColumn.style.opacity = '1';
+        aboutCopy.style.opacity = '1';
+
+        // Single continuous, smoothly eased flight from center -> downward -> final slot
+        const flyAnim = flyingClone.animate(
+          [
+            { ...from, offset: 0, easing: 'cubic-bezier(0.42, 0, 0.28, 1)' },
+            { ...mid, offset: 0.48, easing: settleEase },
+            { ...to, offset: 1 },
+          ],
+          { duration: 1400, easing: 'linear', fill: 'forwards' }
+        );
+        await flyAnim.finished;
+
+        // Dock real portrait and remove full-screen overlay
+        realPortrait.style.opacity = '1';
+        flyingClone.style.display = 'none';
+        stage.style.display = 'none';
+
+        // Stage 4: Text scramble / character decode on all About copy
+        const scrambleTargets = [aboutKicker, aboutHeading, aboutIntro, aboutAside].filter(
+          (el): el is HTMLElement => Boolean(el)
+        );
+        scrambleTargets.forEach((el, i) => {
+          el.style.opacity = '1';
+          el.animate(
+            [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'translateY(0)' }],
+            { duration: 650, delay: i * 90, easing: smoothEase, fill: 'both' }
+          );
+        });
+        if (aboutKicker) runScramble(aboutKicker, 550);
+        runScramble(aboutHeading, 900);
+        runScramble(aboutIntro, 1350);
+        if (aboutAside) runScramble(aboutAside, 1000);
+      } catch {
+        showFinal();
+      }
+    };
+
+    const checkInView = () => {
+      if (animatedRef.current) return;
+      const rect = section.getBoundingClientRect();
+      // Wait until the user has actually scrolled onto the white About screen
+      if (rect.top <= window.innerHeight * 0.12 && rect.bottom >= window.innerHeight * 0.85) {
+        startAnimation();
+      }
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          checkInView();
+        }
+      },
+      { threshold: 0.75 }
+    );
+
+    observer.observe(section);
+    window.addEventListener('scroll', checkInView, { passive: true });
+    checkInView();
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', checkInView);
+    };
+  }, [mounted]);
 
   return (
-    <section ref={sectionRef} className="about-section about-reveal-section section-paper" id="about" aria-labelledby="about-heading">
-      <div className="about-blank" aria-hidden="true" />
-      <div className="paper-orb" aria-hidden="true" />
-      <div className="about-split-stage" aria-hidden="true">
-        <div className="about-split-name">
-          <span className="about-split-left">Su</span>
-          <span className="about-split-image">
-            <img src={profile.portrait} alt="" />
-          </span>
-          <span className="about-split-right">raj</span>
-        </div>
-      </div>
+    <>
+      <section
+        ref={sectionRef}
+        className="about-section about-reveal-section section-paper"
+        id="about"
+        aria-labelledby="about-heading"
+      >
+        <img className="flying-portrait-clone" src={profile.portrait} alt="" aria-hidden="true" />
 
-      <div className="about-layout about-layout-final">
-        <div className="portrait-column" data-about-copy>
-          <div className="portrait-tape tape-a" aria-hidden="true" />
-          <div className="portrait-tape tape-b" aria-hidden="true" />
-          <div className="portrait-card">
-            <div className="portrait-placeholder">
-              <img className="portrait-photo" src={profile.portrait} alt="Suraj Ganesh" loading="lazy" />
+        <div className="about-layout about-layout-final">
+          <div className="portrait-column">
+            <div className="portrait-tape tape-a" aria-hidden="true" />
+            <div className="portrait-tape tape-b" aria-hidden="true" />
+            <div className="portrait-card">
+              <div className="portrait-placeholder">
+                <img
+                  className="portrait-photo"
+                  src={profile.portrait}
+                  alt="Suraj Ganesh"
+                  loading="lazy"
+                />
+              </div>
+              <div className="portrait-caption">
+                <span className="handwritten">a face for the work</span>
+              </div>
             </div>
-            <div className="portrait-caption"><span className="handwritten">a face for the work</span></div>
+            <div className="about-doodle handwritten" aria-hidden="true">
+              nice to meet<br />you, properly
+            </div>
           </div>
-          <div className="about-doodle handwritten" aria-hidden="true">nice to meet<br />you, properly</div>
-        </div>
-        <div className="about-copy">
-          <p className="about-kicker" data-about-copy>ABOUT</p>
-          <h2 id="about-heading" className="about-heading" data-about-copy>What’s<br /><span>up<span className="red-dot">?</span></span></h2>
-          <p className="about-intro" data-about-copy>{profile.intro}</p>
-          <p className="about-aside handwritten" data-about-copy>Curious by nature.<br />Careful with the details.</p>
-          <div className="skills-wrap" data-about-copy>
-            <div className="skill-tags">
-              {skills.map((skill, index) => <span className={`skill-tag skill-${index % 4}`} key={skill}>{skill}</span>)}
+
+          <div className="about-copy">
+            <p className="about-kicker">ABOUT</p>
+            <h2 id="about-heading" className="about-heading">
+              What’s up?
+            </h2>
+            <p className="about-intro">{profile.intro}</p>
+            <p className="about-aside handwritten">
+              Curious by nature.<br />Careful with the details.
+            </p>
+            <div className="skills-wrap">
+              <div className="skill-tags">
+                {skills.map((skill, index) => (
+                  <span className={`skill-tag skill-${index % 4}`} key={skill}>
+                    {skill}
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+
+      {mounted &&
+        createPortal(
+          <div className="about-split-stage" aria-hidden="true">
+            <div className="loader-wordmark">
+              <span className="word-half">
+                <span className="char">S</span>
+                <span className="char">u</span>
+                <span className="char">r</span>
+              </span>
+
+              <span className="center-slot">
+                <img className="slot-img" src={profile.portrait} alt="" />
+              </span>
+
+              <span className="word-half">
+                <span className="char">a</span>
+                <span className="char">j</span>
+              </span>
+            </div>
+          </div>,
+          document.body
+        )}
+    </>
   );
 }

@@ -247,7 +247,7 @@ export function GraphicsCylinderStage({
     <div className="graphics-pile-stage">
       <div className="graphics-pile-topline">
         <p className="graphics-pile-hint">
-          A scattered archive of posters <span aria-hidden="true">—</span> hover to peek, click to open.
+          {/* Removed descriptive text */}
         </p>
       </div>
 
