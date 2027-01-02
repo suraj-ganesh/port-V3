@@ -18,7 +18,7 @@ export const profile = {
   name: 'Suraj Ganesh',
   firstName: 'Suraj',
   lastName: 'Ganesh',
-  role: 'Video Editor & Motion Designer',
+  role: 'Video Editor & Designer',
   location: 'Jhapa, Nepal',
   company: { name: 'Kharaayo Inc.', url: 'https://surajganesh.com.np' },
   email: 'surajganesh404@gmail.com',
@@ -32,7 +32,7 @@ export const profile = {
   resume: '/SurajGaneshResume.pdf',
   portrait: '/media/profile.jpg',
   intro:
-    "I'm Suraj, a video editor and designer who enjoys turning ideas into meaningful visual experiences. From motion and storytelling to color grading and digital design, I love making things that look good, feel right, and work beautifully.",
+    "Video Editor producing digital content for media — skilled in DaVinci Resolve, Premiere Pro and After Effects, with a strong command of color grading, motion graphics and audio mixing. Currently pursuing BCA at Mechi Multiple Campus, Jhapa.",
 };
 
 const cloud = (publicId: string, transcodeMp4 = false) =>

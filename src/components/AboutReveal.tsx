@@ -123,11 +123,11 @@ export function AboutReveal() {
         chars.forEach((char, index) => {
           char.animate(
             [{ transform: 'translateY(135%)' }, { transform: 'translateY(0%)' }],
-            { duration: 900, delay: index * 55, easing: smoothEase, fill: 'forwards' }
+            { duration: 1100, delay: index * 70, easing: smoothEase, fill: 'forwards' }
           );
         });
 
-        await wait(1050);
+        await wait(1300);
 
         // Stage 2: Split "Sur" | "aj" and open center thumbnail slot smoothly
         const slotWidth = Math.min(Math.max(window.innerWidth * 0.15, 130), 230);
@@ -136,18 +136,18 @@ export function AboutReveal() {
             { width: '0px', marginLeft: '0px', marginRight: '0px' },
             { width: `${slotWidth}px`, marginLeft: '0.18em', marginRight: '0.18em' },
           ],
-          { duration: 1000, easing: splitEase, fill: 'forwards' }
+          { duration: 1200, easing: splitEase, fill: 'forwards' }
         );
 
         slotImg.animate([{ opacity: 0 }, { opacity: 1 }], {
-          duration: 550,
-          delay: 220,
+          duration: 700,
+          delay: 300,
           easing: smoothEase,
           fill: 'forwards',
         });
 
         await splitOpen.finished;
-        await wait(420);
+        await wait(600);
 
         // Stage 3: Measure exact viewport rects of the center slot & final portrait
         const slotRect = centerSlot.getBoundingClientRect();
@@ -169,12 +169,22 @@ export function AboutReveal() {
         };
 
         // Intermediate frame: image drops downward first, then glides into its slot
+        // More dramatic arc - drops further down before gliding up into place
         const mid = {
-          top: `${slotRect.top + (targetRect.top - slotRect.top) * 0.72}px`,
-          left: `${slotRect.left + (targetRect.left - slotRect.left) * 0.38}px`,
-          width: `${slotRect.width + (targetRect.width - slotRect.width) * 0.38}px`,
-          height: `${slotRect.height + (targetRect.height - slotRect.height) * 0.38}px`,
+          top: `${slotRect.top + (targetRect.top - slotRect.top) * 0.85}px`,
+          left: `${slotRect.left + (targetRect.left - slotRect.left) * 0.25}px`,
+          width: `${slotRect.width + (targetRect.width - slotRect.width) * 0.5}px`,
+          height: `${slotRect.height + (targetRect.height - slotRect.height) * 0.5}px`,
           borderRadius: '1px',
+        };
+
+        // Add a slight overshoot point for more natural feel
+        const overshoot = {
+          top: `${targetRect.top - 8}px`,
+          left: `${targetRect.left}px`,
+          width: `${targetRect.width + 4}px`,
+          height: `${targetRect.height + 4}px`,
+          borderRadius: '0px',
         };
 
         Object.assign(flyingClone.style, {
@@ -184,35 +194,47 @@ export function AboutReveal() {
           height: from.height,
           display: 'block',
           opacity: '1',
+          zIndex: '9999',
         });
 
         // Drop the wordmark letters out of view smoothly
         chars.forEach((char, index) => {
           char.animate(
             [{ transform: 'translateY(0%)' }, { transform: 'translateY(135%)' }],
-            { duration: 680, delay: index * 28, easing: splitEase, fill: 'forwards' }
+            { duration: 800, delay: index * 35, easing: splitEase, fill: 'forwards' }
           );
         });
 
-        // Reveal final layout behind the flying portrait
+        // Reveal final layout behind the flying portrait (but keep portrait invisible until docked)
         aboutLayout.style.opacity = '1';
         aboutLayout.style.visibility = 'visible';
         portraitColumn.style.opacity = '1';
         aboutCopy.style.opacity = '1';
+        realPortrait.style.opacity = '0'; // Keep hidden until animation completes
 
-        // Single continuous, smoothly eased flight from center -> downward -> final slot
+        // Single continuous, smoothly eased flight from center -> downward arc -> overshoot -> settle
         const flyAnim = flyingClone.animate(
           [
             { ...from, offset: 0, easing: 'cubic-bezier(0.42, 0, 0.28, 1)' },
-            { ...mid, offset: 0.48, easing: settleEase },
-            { ...to, offset: 1 },
+            { ...mid, offset: 0.55, easing: settleEase },
+            { ...overshoot, offset: 0.85, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' },
+            { ...to, offset: 1, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
           ],
-          { duration: 1400, easing: 'linear', fill: 'forwards' }
+          { duration: 2000, easing: 'linear', fill: 'forwards' }
         );
         await flyAnim.finished;
 
-        // Dock real portrait and remove full-screen overlay
+        // Hold at final position briefly so user sees it locked in
+        await wait(300);
+
+        // Seamless swap: show real portrait, hide flying clone
         realPortrait.style.opacity = '1';
+        realPortrait.style.transition = 'opacity 150ms ease-out';
+        flyingClone.style.opacity = '0';
+        flyingClone.style.transition = 'opacity 150ms ease-out';
+        
+        await wait(150);
+        
         flyingClone.style.display = 'none';
         stage.style.display = 'none';
 
@@ -224,13 +246,13 @@ export function AboutReveal() {
           el.style.opacity = '1';
           el.animate(
             [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'translateY(0)' }],
-            { duration: 650, delay: i * 90, easing: smoothEase, fill: 'both' }
+            { duration: 700, delay: i * 100, easing: smoothEase, fill: 'both' }
           );
         });
-        if (aboutKicker) runScramble(aboutKicker, 550);
-        runScramble(aboutHeading, 900);
-        runScramble(aboutIntro, 1350);
-        if (aboutAside) runScramble(aboutAside, 1000);
+        if (aboutKicker) runScramble(aboutKicker, 600);
+        runScramble(aboutHeading, 1000);
+        runScramble(aboutIntro, 1500);
+        if (aboutAside) runScramble(aboutAside, 1100);
       } catch {
         showFinal();
       }
